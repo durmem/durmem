@@ -10,6 +10,13 @@ The Durmem tool descriptions cover the memory mechanics (`loom_query`,
 is the judgment layer: how to retrieve and reconcile so the answer reflects
 current reality.
 
+## Discover the rules first
+
+Before concluding a capability does not exist, call `list_rules` (args `[]`) on
+`<store>_root`. The rule table and the `field_search` recipe (read a fact by short id,
+find by title, and the `%` the caller must add) are in loom-primitives, "Discover the
+rules first".
+
 ## Fetch your active discipline (do this first)
 
 The full read discipline is composed by the memory server per use case, not hard-coded
@@ -70,9 +77,11 @@ points below are the irreducible core so you are never reading blind.
   per-label questions. Never dump `Label`/whole-store. For date-decided questions,
   gate the bundle with `since`/`until`.
 - **`current_facts` is the authoritative current state** (already excludes
-  retracted/disputed). Retracted, disputed and superseded facts appear only in `stale_context`
-  (a retracted one has `current_status` `retracted` and `why_included` `retracted_support`); they
-  are not hits. Use `stale_context` only to explain why a premise changed.
+  retracted/disputed). Retracted, disputed and superseded facts are omitted by default and
+  reported as `metadata.stale_omitted`; they are not hits. Pass `include_stale=true` only to
+  explain why a premise changed (premise-checking, history and what-changed questions) or before
+  retracting/disputing a fact, and read them from `stale_context` (a retracted one has
+  `current_status` `retracted` and `why_included` `retracted_support`).
 - **Reconcile by timeline:** later `known_from` wins (ties by observation order);
   a fact flagged `disputed_target` is not current — a live `Dispute`/`Negates` edge
   (adversarial: contested/false) OR a live `Supersedes` edge (non-adversarial: the
@@ -82,3 +91,28 @@ points below are the irreducible core so you are never reading blind.
 
 For the full retrieval loop, the cross-domain cascade table, and the
 refuse-the-escapes rules, **use the fetched discipline.**
+
+## Latest current writes
+
+For a request such as “show the 20 newest current Findings,” use the existing bounded structured reader:
+
+```text
+loom_query(namespace="<resolved-store>_root", rule_name="current_facts_by_groups",
+           args=[[[["SubTypeOf()", "Finding"]]], 20,
+                 [["known_from", ">=", "2026-11-01"]]])
+```
+
+Add `[relation, target]` label groups for other retrieval axes. Groups are AND-ed and leaves within each group are OR-ed. Pass a positive limit for a broad read: omitting it preserves the legacy unbounded behavior. The structured read applies a positive limit after excluding retracted, disputed, and superseded rows; it orders by store-local `creation_time_id` descending, with `fact_id` as a deterministic tie-break. This is a bounded latest-current lookup, not a complete write audit. `facts_by_groups` uses the same label groups for point-in-time reads and can include disputed or superseded live rows, but excludes retracted rows and does not provide this latest-write bound. Use `fact_history` only when the audit needs retracted rows.
+
+The current reader also accepts optional caller-selected `where` predicates as triples:
+`[column, operator, value]`. Predicates are AND-ed, values are bound, and only these fields/operators are supported:
+
+- `known_from` with `=`, `>`, `>=`, `<`, or `<=` and a valid `YYYY-MM-DD` value. This is the belief date, not when the row was inserted.
+- `creation_time_id` with the same operators and an integer value. This is a store-local insertion sequence/cursor, not a clock or calendar date.
+
+Pass the list after the label groups, or after the limit when one is supplied. For example,
+`args=[label_groups, 20, [["creation_time_id", ">", 1200]]]` returns current rows after that cursor, newest insertion first, up to 20. Column and operator names are validated; arbitrary SQL and `asserted_at` are unsupported. Empty filters preserve the existing behavior.
+
+Keep the time axes separate. `creation_time_id` orders original fact insertions; `known_from` is the date the knowledge is believed to have become known, not the row's write order. `asserted_at` is deprecated. `read_probe_bundle`'s `since`/`until` select event-occurrence dates (falling back to `known_from` when no occurrence date is stored), and bundle membership is relevance-ranked, so those arguments do not produce a latest-write list. Adding or removing edges does not change a fact's `creation_time_id`. `retracted_at` records a retraction, and the current reader excludes retracted rows; no timestamp tracks all later edge changes and retractions as one last-modified order.
+
+`known_from` boundaries filter belief dates, and `creation_time_id` boundaries filter insertion cursors; neither is a wall-clock write timestamp. The current schema has no calendar-date filter for row writes or timestamp for the latest edge change/retraction. Do not reinterpret either supported field as that unavailable timestamp, and do not substitute event `since`/`until` or raw SQL.

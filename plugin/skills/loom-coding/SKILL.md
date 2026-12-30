@@ -82,6 +82,10 @@ mapping. A named store used for a one-off call can instead be loaded with `set_d
 passed explicitly to that call. The selected store's connection guidance is returned when it is
 loaded.
 
+An unattended worker (no person present) never relies on `default`: it passes the explicit store name
+on every call, and if no store resolves it fails loudly (message the owner) rather than using
+another one. Asking and caching the choice, above, is for interactive sessions only.
+
 ## Choose the repository's workspace and coding store
 
 A Durmem Workspace groups related Projects. The repository-root `loom.toml` names the confirmed
@@ -96,9 +100,15 @@ active_workspace = "workspace-name"
 ```
 
 Use the resolver's `repository_selection.active_workspace` and `repository_selection.coding_store`
-values. If no repository selection is returned, confirm the workspace with the user, then create or
-update the root `loom.toml` with `active_workspace`; do not silently treat the global default as the
-coding store. `active_workspace` is required. Resolution order for the store is: an explicit MCP
+values. In a Git repository without a root `loom.toml`, ask the user before any other work: **which
+Durmem workspace does this repository belong to?** Offer each workspace already in the user's store,
+if any (`list_nodes` with `Workspace`); `myworkspace` as a generic default; a name the user types; or
+None, which gives the workspace the repository's name (from the Git remote, or the folder name when
+there is no remote). Write the answer to a root `loom.toml` as `active_workspace`; the file belongs in
+Git, because a clone or worktree without it asks again. With no answer, write nothing; the next
+session asks again. An unattended worker does not ask and writes nothing.
+Until the file exists, the hooks make no store query and check no command. Do not silently treat the
+global default as the coding store. `active_workspace` is required. Resolution order for the store is: an explicit MCP
 session selection (for that session only), the registry's exact-workspace mapping, the registry's
 root `[workspace]` mapping, then its top-level default.
 
@@ -112,18 +122,18 @@ loom-coding = "chosen-store"
 ```
 
 Do not read or edit `~/.loom/stores.toml` yourself. For the current session, switch with the
-session-default load below, which never changes persistent configuration.
+session-default load above, which never changes persistent configuration.
 
 Edit only the intended fields in `loom.toml`, preserving its other fields and comments. Never put
 credentials or endpoint values in this file. If the selected store differs from the current
-session default, use the session-default load above before coding-memory operations:
-
-```
-loom_load_store(name="<repository-selected-store>", set_default=true)
-```
+session default, use the session-default load above before coding-memory operations.
 
 The optional client `user` setting is only a transport/history label; author attribution still
 comes from `git config user.email` and the `Author() -> GitUser(email)` edge.
+
+## Commit messages and Roadmap rows
+
+Before committing, look for a related Roadmap row in the coding store by keywords or use the row named in the brief. If one exists and the change relates to it, end the commit message with `Roadmap: <store>/<full UUID>` (for example, `Roadmap: coding/12345678-1234-5678-9abc-123456789abc`). If no related row exists, omit the trailer and do not create a row for the commit. Release-branch merges and reverts cite a row only when a related row exists.
 
 ## 0. Fetch your active discipline first
 
@@ -196,20 +206,21 @@ the node(s) it applies to.
   — e.g. a folder `my-app-experiments` cloned from `…/my-app.git` has repo
   name **`my-app`** → `Repo("my-app")`. Fall back to the directory basename
   only when there is no remote (a never-pushed local repo).
-- **project** — never invent a Project name. Query existing Project nodes, choose only an
-  unambiguous match, or ask the user to confirm/create one.
 - **workspace** — use the confirmed `active_workspace` from root `loom.toml`; if absent, ask the
-  user to confirm the Workspace name and add it to `loom.toml` before resolving the store. Then
+  workspace question above and write the answer before resolving the store. Then
   verify that Workspace and the complete scope path in the selected store.
-  - **org** — resolve against existing Organization nodes; if absent or ambiguous, ask rather than
-  guessing. Explain the three plainly when you ask:
+
+Explain the three plainly when you ask:
+
   - **org** — the company / GitHub org / account (e.g. `example-org`) → `Organization("example-org")`.
+    Resolve against existing Organization nodes; if absent or ambiguous, ask rather than guessing.
   - **workspace** — a product or team that **groups related repos/projects** under the org
-    (e.g. `loom`) → `Workspace("loom")`. If the user has no such grouping (a single standalone
-    project), **default workspace to the project name** — a degenerate one-project workspace —
-    and confirm it; never invent a value silently.
-- **project** — the specific initiative / repo-set you work in (e.g. `coding`) →
-  `Project("coding")`.
+    (e.g. `myworkspace`) → `Workspace("myworkspace")`. If the user has no such grouping (a single
+    standalone repository), **None gives the workspace the repository's name** — a degenerate
+    one-project workspace; never invent a value silently.
+  - **project** — the specific initiative / repo-set you work in (e.g. `coding`) →
+    `Project("coding")`. Never invent a Project name. Query existing Project nodes, choose only an
+    unambiguous match, or ask the user to confirm/create one.
 
 - **store** — the configured store section selected by the shared resolver for this Workspace;
   it is a connection choice, not a graph scope node. Do not infer it from the folder or read the
@@ -227,10 +238,10 @@ parents before children because every edge target must already exist:
 
 ```
 loom_save(store='<resolved-store>', content='{}', known_from="<today>", entity='Organization("example-org")')
-loom_save(store='<resolved-store>', content='{}', known_from="<today>", entity='Workspace("loom")',
+loom_save(store='<resolved-store>', content='{}', known_from="<today>", entity='Workspace("myworkspace")',
           edges=[['PartOf()', 'Organization("example-org")']])
 loom_save(store='<resolved-store>', content='{}', known_from="<today>", entity='Project("coding")',
-          edges=[['PartOf()', 'Workspace("loom")']])
+          edges=[['PartOf()', 'Workspace("myworkspace")']])
 # Repo lives under the project: Repo("my-app") PartOf Project("coding")
 loom_save(store='<resolved-store>', content='{}', known_from="<today>", entity='Repo("my-app")',
           edges=[['PartOf()', 'Project("coding")']])
@@ -309,7 +320,7 @@ loom_query(namespace="<resolved-store>_root", rule_name="facts_by_groups",
            args=[[ [["SubTypeOf()", "Directive"]],
                    [["InScope()", 'Repo("my-app")'],
                     ["InScope()", 'Project("coding")'],
-                    ["InScope()", 'Workspace("loom")'],
+                    ["InScope()", 'Workspace("myworkspace")'],
                     ["InScope()", 'Organization("example-org")']] ]])
 ```
 
@@ -338,7 +349,7 @@ when relevant. A read is assembled from these dimensions:
 - **scope** — file the fact at the level it applies to with **`InScope()` edges to scope
   nodes**. A **specific** fact points at the narrowest node: `['InScope()', 'Project("coding")']`
   (project-wide) or `['InScope()', 'Repo("my-app")']` (repo-specific). A **group-wide**
-  fact points higher: `['InScope()', 'Workspace("loom")']` (whole workspace) or
+  fact points higher: `['InScope()', 'Workspace("myworkspace")']` (whole workspace) or
   `['InScope()', 'Organization("example-org")']` (org-wide). A fact may carry **multiple** `InScope`
   edges across the independent dimensions (a `Repo` AND a `Project`). Coding-memory reads use the
   verified Repo→Project→active Workspace→Organization path from §2; do not rely on an unrestricted
@@ -399,7 +410,7 @@ Pick the entity sortal + add the dimension edges:
 |---|---|---|
 | Standing operational order | `Directive("run the server elevated, not sandboxed")` | `['InScope()', 'Project("coding")']` (or `'Workspace("development")'` if workspace-wide) + `['IsAbout()', 'Deploy()']` (shipped subject under `DevOps <: Procedure`) |
 | Settled design choice / prohibition | `Decision("no cache layer; correctness over speed")` + content `{"decided_against": true}` | `['InScope()', ...]` + `['IsAbout()', ...]` |
-| What an effort drives toward | a concrete subtype of the abstract `Goal` family, e.g. `ProjectGoal("ship the endpoint and verify") <: Goal` | `['InScope()', ...]` + `['IsAbout()', ...]` |
+| What an effort drives toward | `DeliveryGoal("launch readiness: hosted and self-install both work end to end")` (a shipped concrete `Goal` subtype; on an older runtime declare it in user atoms first; the abstract `Goal` cannot be saved) | `['InScope()', ...]`; each advancing milestone adds `['IsAbout()', '<goal fact_id>']` |
 | Findings / dead-ends / env / recipes / shipped artifacts | a `CodeDoc` subtype: `Finding("endpoint integration: retry-once fixed the race")`, `Deliverable("v1 core landed")` | `['InScope()', ...]` + `['IsAbout()', ...]` |
 
 For knowledge, always pick a **`CodeDoc` subtype** entity (`Architecture`, `Environment`,
@@ -494,7 +505,7 @@ before writing it via `loom_query(namespace="<store>_root", rule_name="list_node
 count** (and a re-save of the same canonical is a dedup no-op anyway). A restatement either
 sets/raises the `Importance` edge (via relabel — `loom_replace_edge` on a Roadmap) or is a
 no-op. (Emergent count-based reinforcement and `Reaffirm` edges were evaluated and rejected
-as too much machinery for a simple priority metric — see `loom-coding-design.md` §12.)
+as too much machinery for a simple priority metric.)
 
 ### Roadmap and Milestone lifecycle — progress by relabel, close by Status
 
@@ -523,6 +534,11 @@ milestone index orders the program; the scope names the area. A Milestone's enti
 canonical is its identity: renaming mints a different node and leaves existing `PartOf` edges pointing
 at the old one. Keep pre-convention descriptive names; reference them by `fact_id`,
 never retro-rename them.
+
+Work that spans several releases belongs to ONE `DeliveryGoal(statement)` fact, with every
+advancing work milestone linked by `IsAbout() -> <goal fact_id>`; one permanently open pointer
+`Roadmap` and one `Directive` carry the order of work so planning reads surface the program.
+`loom-maintenance` §8 has the full pattern, including runtimes that predate the shipped type.
 
 Rank either kind with `Importance` and track its lifecycle through the root-declared value node
 `Has() → Status("not_started"|"in_flight"|"deferred"|"done"|"canceled")`. No `Status`
@@ -616,6 +632,11 @@ You can see the entire ontology (both `Entity` and `Relation` roots):
 ```
 loom_query(namespace="<resolved-store>_root", rule_name="list_types", args=[])
 ```
+
+Use `loom_query(namespace="<resolved-store>_root", rule_name="list_rules", args=[])` to see
+every seed rule's documentation and exact middle arguments before composing another rule call.
+For one known fact, `field_search` can find a `fact_id` prefix or a title in `entity_canonical`;
+its pattern uses SQL `LIKE`, so include `%` where the match may continue.
 
 **Proactively consult Durmem whenever a request plausibly relates to something it already knows.**
 You have the full entity/relation type list above — so before forming a plan, designing an approach,
@@ -727,6 +748,25 @@ configure the coding hook adapter. It dispatches on hook events and runs the sam
   is the **attestation gate** (ON by default; disable via `~/.loom/hooks.toml` `[injection] require_attestation = false`): a coarse must-check command
   (build/release/`git push`/`--paid`/…) must carry `# loom-checked: [[relation,target groups you
   queried]]` (or `# loom-unchecked: <reason>`).
+  **Exact placement (this is where the mistake keeps happening — read carefully):** the annotation
+  must be a comment on the **LAST non-empty line of the whole command string** — i.e. the very
+  last thing you type, trailing the actual command it covers, in the SAME Bash call. Putting it on
+  a line *before* the command (a habit that looks natural — "note, then act") does **not** satisfy
+  the gate and will be denied, even though it reads fine to a human. This is deliberate, not a bug:
+  a leading annotation could "cover" a chain of commands typed after it, some of which were never
+  actually checked (see the attestation gate). Right:
+  ```bash
+  git push origin main  # loom-checked: [[["SubTypeOf()","Directive"]],[["IsAbout()","Release()"]]]
+  ```
+  Wrong (silently rejected, NOT what you want):
+  ```bash
+  # loom-checked: [[["SubTypeOf()","Directive"]]]
+  git push origin main
+  ```
+  Also wrong: the annotation sitting inside a heredoc body, or on an earlier line of a `&&`-chained
+  multi-line command — only the literal last line is read. The gate verifies *process* (the
+  `[relation, target]` pairs parse + their types exist, reason non-blank) and trusts your
+  compliance decision — it never judges applicability.
 - **PreToolUse** (every other tool) + **PostToolUse** (all tools) → advisory-only interception:
   `hook_action` is queried with `"<tool name> <command-or-capped-input-JSON>"`, so a trigger
   needle can match a tool name (`Edit`, `mcp__durmem__loom_write_user_files`), a file path, or any
@@ -734,9 +774,7 @@ configure the coding hook adapter. It dispatches on hook events and runs the sam
 - **PreCompact** → **capture before compaction**: compaction is where session knowledge is silently
   lost, so preserve the full pre-compaction source and make its durable-knowledge sweep the first
   post-compaction action. Claude carries the instruction through its compaction summarizer. Codex
-  ignores PreCompact stdout, so its adapter snapshots the documented `transcript_path` privately
-  before history replacement; the following `SessionStart(source="compact")` injects the
-  model-visible instruction to sweep that snapshot. Mode: `[capture] precompact` in
+  has no capture. Mode: `[capture] precompact` in
   `~/.loom/hooks.toml` — `off` (DEFAULT: skip capture) / `auto` (save silently) / `confirm`
   (numbered proposals, the user confirms before any save). In every harness, reconcile against existing facts and use
   the workspace-resolved store rather than assuming `default`.
@@ -789,140 +827,13 @@ configure the coding hook adapter. It dispatches on hook events and runs the sam
      trigger, in the requester's voice, and grepping your own needle against it: if it does not
      match, the needle names your conclusion instead of their subject.
 
-  Worked examples (two saves each — the trigger value-node first, edges are resolve-or-reject).
-  They assume referenced scope nodes such as `Repo("my-app")` and the author's
-  `GitUser` node already exist from repository bootstrap (§1); create any missing node first or
-  omit that edge, because saves never create edge targets implicitly. These are ordinary facts,
-  so §1a's author-attribution contract applies — every one carries `Author() -> GitUser(email)`:
-
-  ```
-  # Action-level: binary builds need the release checklist → command tokens
-  loom_save(store='<store>', entity='HookTrigger("PreToolUse", "packagecompiler|juliac|--app-out")', content='{}',
-            edges=[['Author()', 'GitUser("dev@example.test")']])
-  loom_save(store='<store>', entity='Recipe("release checklist before binary builds")',
-            content='Run the release checklist before any binary build.',
-            edges=[['Has()', 'HookTrigger("PreToolUse", "packagecompiler|juliac|--app-out")'],
-                   ['InScope()', 'Repo("my-app")'],
-                   ['Author()', 'GitUser("dev@example.test")']])
-
-  # Follow-up level: editing user rules requires a catalog re-read after → tool name + file path
-  loom_save(store='<store>', entity='HookTrigger("PostToolUse", "user_rules.jl|loom_write_user_files")', content='{}',
-            edges=[['Author()', 'GitUser("dev@example.test")']])
-  loom_save(store='<store>', entity='Recipe("rule catalog refresh after rule edits")',
-            content='After editing user rules, re-read user_rules.jl before the next loom_query.',
-            edges=[['Has()', 'HookTrigger("PostToolUse", "user_rules.jl|loom_write_user_files")'],
-                   ['Author()', 'GitUser("dev@example.test")']])
-
-  # Intent-level: deploy questions must consult the runbook → words the user's prompt will contain
-  loom_save(store='<store>', entity='HookTrigger("UserPromptSubmit", "deploy|rollout|rollback")', content='{}',
-            edges=[['Author()', 'GitUser("dev@example.test")']])
-  loom_save(store='<store>', entity='Directive("consult the deploy runbook before deploy work")',
-            content='Read the current deployment runbook before any deploy/rollback work.',
-            edges=[['Has()', 'HookTrigger("UserPromptSubmit", "deploy|rollout|rollback")'],
-                   ['Has()', 'Importance("important")'],
-                   ['Author()', 'GitUser("dev@example.test")']])
-  ```
+  Worked examples, and how to find which fact is firing at you: `loom-maintenance` §4.
 
   One fact may carry several triggers (one per surface). Signals you chose WRONG: a needle that
   would fire on most actions means the fact is always-relevant — give it `Importance` + scope and
   let SessionStart ranking carry it; a reminder that keeps arriving after the moment it could help
   means the surface is too late — move it one row up the table (PostToolUse → PreToolUse →
   UserPromptSubmit).
-
-  Scope is enforced at fire time: `hook_action` receives the session's active scope chain, and a
-  trigger-tagged fact **with `InScope` edges fires only inside its own scope** (an unscoped fact
-  is global). So the release-checklist example above cannot leak into a sibling repo sharing the
-  same workspace store — scope your trigger facts exactly like any other fact. Also note the
-  advisory-only paths (non-Bash PreToolUse, PostToolUse) run behind a small trigger-presence
-  cache (~2 min TTL), so a freshly armed trigger can take up to that long to start firing there.
-
-  ### Inspecting triggers: which fact is firing at me, and how do I find it?
-
-  Sooner or later a directive keeps arriving that you want to audit, amend or retract, and you
-  need its `fact_id`. There are two questions and they need **different** tools.
-
-  **"What actually fires for this action?" — `hook_action` is the ONLY ground truth.**
-
-  ```
-  loom_query(namespace="root", rule_name="hook_action",
-             args=["PreToolUse",
-                   "make release",
-                   '["Repo(\\"my-app\\")","Workspace(\\"loom\\")"]'])
-  # -> {"inject": ["Directive: ...", ...], "queries": [...], "source": "root"}
-  ```
-
-  Pass the same `action_text` the hook would (`"<tool name> <command-or-capped-input-JSON>"`) and
-  the real scope chain. Diff two calls — one with the needle text, one without — to prove which
-  needle is responsible: an unrelated command returns `"inject": []`.
-
-  Note `inject` returns **rendered strings, not fact_ids**, and `diagnostics` is usually empty. It
-  tells you WHAT fires, never WHICH fact.
-
-  **"Which facts carry triggers, so I can edit them?" — enumerate the edge.**
-
-  ```
-  loom_query(namespace="<store>_root", rule_name="facts_by_groups",
-             args=[[[["Has()", "HookTrigger"]]]])
-  ```
-
-  Rows come back with `fact_id` plus `typed_labels` containing the full
-  `HookTrigger({"hook_type":...,"needle":...})` canonicals, which is what you need to retract with
-  `loom_forget` or re-point with `loom_add_edges`/`loom_remove_edges`.
-
-  **⚠ These two do NOT always agree.** A fact can fire while structured queries omit it,
-  for example when its edges are malformed. When they disagree, believe `hook_action`
-  about what fires.
-
-  Three retrieval paths that will ALSO fail to find such a fact, so don't conclude "it must live
-  in another store" without checking:
-  - `text_search` — matches `facts.content` only; misses anything whose searchable text is
-    malformed or whose distinctive phrase sits outside the match.
-  - `facts_by_groups` filtered by `IsAbout()`/`InScope()` — a fact saved with broken edges has
-    none of those edges, so every scoped query silently excludes it.
-  - the semantic bundle / `loom_read_probe_bundle` — a fact whose content is polluted (see below)
-    embeds badly and scores under the 0.7 default-lane threshold even against near-verbatim query
-    text.
-
-  Also beware `content_truncated: true` on enumeration rows: grepping
-  the returned `content` for a phrase buried deep in a long fact finds nothing even when the fact
-  is right there in the result set. Match on `typed_labels` / the `Directive({"statement":...})`
-  canonical instead, which is never truncated.
-
-  **The failure mode that makes a fact unfindable-but-live.** If a `loom_save` is malformed such
-  that the tool-call XML leaks into the content string, the fact is created with its *text* intact
-  but its *edges never parsed* — content ending in a literal
-  `</content><parameter name="edges">[["Has()", "Importance(\"critical\")"], ...]` is the
-  signature. Such a fact keeps whatever edge did register (often the `HookTrigger`) and loses the
-  rest, so it fires forever while being invisible to scope-, type- and similarity-based reads, and
-  cannot be superseded by an ordinary newer fact because nothing links them. If you spot that
-  signature in injected text, go straight to `hook_action` + the `Has()→HookTrigger` enumeration,
-  and if the fact still cannot be reached, say so plainly rather than retracting something else by
-  guesswork — `loom_forget` is destructive and a wrong retraction loses real memory.
-
-  **A correct rule with no trigger loses to a stale rule that has one.** Recency and correctness do
-  not win attention; only a trigger does. When you supersede a triggered directive, put the trigger
-  on the replacement in the same save — otherwise the old one keeps arriving beside it and gets
-  followed.
-
-  **Exact placement (this is where the mistake keeps happening — read carefully):** the annotation
-  must be a comment on the **LAST non-empty line of the whole command string** — i.e. the very
-  last thing you type, trailing the actual command it covers, in the SAME Bash call. Putting it on
-  a line *before* the command (a habit that looks natural — "note, then act") does **not** satisfy
-  the gate and will be denied, even though it reads fine to a human. This is deliberate, not a bug:
-  a leading annotation could "cover" a chain of commands typed after it, some of which were never
-  actually checked (see the attestation gate). Right:
-  ```bash
-  git push origin main  # loom-checked: [[["SubTypeOf()","Directive"]],[["IsAbout()","Release()"]]]
-  ```
-  Wrong (silently rejected, NOT what you want):
-  ```bash
-  # loom-checked: [[["SubTypeOf()","Directive"]]]
-  git push origin main
-  ```
-  Also wrong: the annotation sitting inside a heredoc body, or on an earlier line of a `&&`-chained
-  multi-line command — only the literal last line is read. The gate verifies *process* (the
-  `[relation, target]` pairs parse + their types exist, reason non-blank) and trusts your
-  compliance decision — it never judges applicability.
 
 See the installed hook configuration guide for `settings.json` wiring and environment variables. Keep injection hard-capped;
 topic narrowing is mandatory for the PreToolUse

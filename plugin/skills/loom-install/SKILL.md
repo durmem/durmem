@@ -41,10 +41,10 @@ Run `durmem update`, then `durmem setup`, and restart Claude Code.
 Remove the plugin from Claude Code's plugin manager (`/plugin`). This does not remove unrelated
 MCP, skill, hook, or user configuration.
 
-The shared `durmem` command stays on purpose, so other Durmem integrations keep working. Remove it
-by hand only after uninstalling every Durmem integration: delete `~/.loom/cli` and
-`~/.local/bin/durmem` on macOS or Linux, or `%USERPROFILE%\.loom\cli` and `%USERPROFILE%\.loom\bin`
-on Windows (and remove that `bin` directory from your user PATH).
+The shared `durmem` command stays, so other Durmem integrations keep working. To remove them and the
+command too, run `durmem uninstall` in a terminal after you have removed this plugin. It asks before
+it removes anything, keeps `~/.loom/stores.toml` and hosted data, and prints what is left to remove
+by hand.
 
 ## Verify
 

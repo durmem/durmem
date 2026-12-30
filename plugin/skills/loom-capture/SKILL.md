@@ -111,7 +111,7 @@ loom_save(
 Declaring a type does not create any node instance. Every canonical edge target must
 already be live, so explicitly save subject, scope, author, and other value nodes before
 the facts that reference them. In `loom_save_many`, put those node saves earlier in the
-batch. The only schema-seeded canonical targets are the three `Importance` levels; public
+batch. The only schema-seeded canonical targets are the three `Importance` levels.
 A `Label` is normally an edge TARGET, not a fact's entity — but saving one as the entity is allowed,
 and is the ONLY way to create an open-vocabulary handle such as `KanbanTaskRef` before an edge can
 point at it. Fact-reference relations still target a live `fact_id`.
