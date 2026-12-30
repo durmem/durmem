@@ -102,6 +102,21 @@ A malformed or unreadable file freezes refresh at the current version and logs
 editing the files yourself. The coordinator uses compare-and-publish to avoid replacing
 another operator's changes; see the [Fleet CLI reference](../reference/cli.md#fleet-config-publication).
 
+## Upgrade a Kanban store after an update
+
+Some Durmem releases also improve the rules by which a Kanban store hands out and tracks work.
+Updating your computers does not change those rules, because workers never upgrade a store that
+others share. Your coordinator does it as the last step, once every computer runs the new release:
+workers on an older release stop taking work from an upgraded store.
+
+**Tell your coding agent:**
+
+> All our computers run the new Durmem release. Check that no work is running on [kanban], upgrade
+> it with `loom_kanban_init`, and confirm that every worker still checks in.
+
+Your tasks and their history stay as they are. An upgrade can wait for a quiet moment, but do not
+skip it for long: workers accept the previous version of the rules, not older ones.
+
 ## Retire a computer
 
 Before a computer leaves the fleet, its unfinished work needs a new home. It may hold local
@@ -133,7 +148,7 @@ Once the handoff and worker removal are complete, the person managing that compu
 the schedule for its Fleet residual, the background process that manages its workers. A lost or
 compromised computer also requires an access review: its access must be revoked and affected 
 credentials, including the
-[shared Vault key](trust-and-vault.md#replace-the-shared-vault-key), replaced. The coordinator
+[affected board’s Vault passphrase](trust-and-vault.md#change-the-vault-passphrase), replaced. The coordinator
 can perform such tasks on your behalf.
 
 ## Ask the coordinator to investigate
@@ -167,7 +182,7 @@ prerequisite from a worker that needs attention. These are common situations you
 | A worker is waiting for an answer | It needs a decision before it can continue. | Answer the question in your coordinator conversation. |
 | A worker is idle | It may have no suitable work, or its harness may be dormant between jobs. | Usually nothing; ask the coordinator if you expected it to be working. |
 | A computer has not applied a Fleet change | Its background process may be offline or unable to complete the change. | Help with local access or sign-in if the coordinator asks. |
-| A worker cannot use a credential | Its sign-in, Vault key or selected profile may need attention. | Complete any private authentication or key-setup step yourself. |
+| A worker cannot use a credential | Its sign-in, Vault passphrase or selected profile may need attention. | Complete any private authentication or passphrase step yourself. |
 
 Between assignments, a healthy worker may unload its harness and resume it when new work
 arrives. On Windows, scheduled workers require the operating-system user to be signed in.
@@ -179,6 +194,13 @@ that worker's run for a limited time, called a **lease**, so another worker does
 the work. Progress updates renew the lease. A run waiting for its owner's answer has a 12-hour
 lease and can resume when the question is answered. Once a lease expires, another worker can
 claim the assignment if its run limits allow.
+
+A worker that keeps working without finishing is bounded too. After about 30 turns or six hours
+on one run, the worker is told to submit or ask you a question; after twice that, its computer
+stops offering the run to the worker, and the lease then runs out on its own so another worker
+can continue from the saved progress. When the only thing the board offers a worker is its own
+unchanged run, the computer waits three minutes between turns; a new message, a new offered task
+or a changed run state still starts a turn at once.
 
 Before arranging a replacement, the coordinator checks the worker's last progress report,
 questions and heartbeat. An unanswered question may be the only obstacle. A worker that is still
@@ -209,7 +231,7 @@ Typical requests include:
 - Give it access to a computer it cannot inspect remotely.
 - Choose how to handle unfinished work that prevents a worker checkout from being changed.
 - Approve a change outside the current authorization, such as paid work or deployment.
-- Install a Vault key through the private setup process in [the Vault guide](trust-and-vault.md#1-install-the-shared-vault-key).
+- Enter the Vault passphrase through the private setup process in [the Vault guide](trust-and-vault.md#1-set-the-boards-vault-passphrase).
 
 Sign-in and key entry happen through the appropriate local sign-in or hidden-input flow, rather
 than in the coordinator conversation or shared Kanban messages. Once that private step is

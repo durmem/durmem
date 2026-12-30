@@ -6,7 +6,7 @@ putting it in their shared assignments or conversations. The Vault stores an enc
 lets Fleet deliver it to the workers you configure.
 
 This guide explains how that delivery works, then walks through it with a fake API key. You will
-install the shared Vault key, save a credential profile and choose which workers receive it.
+set the board’s Vault passphrase, save a credential profile and choose which workers receive it.
 Finally, several workers will hash the fake value so you can check that they received the same
 thing without printing it. The [Kanban overview](what-is-kanban.md) introduces the roles used here.
 
@@ -14,15 +14,16 @@ thing without printing it. The [Kanban overview](what-is-kanban.md) introduces t
 
 Any worker connected to a Kanban store can read its KanbanTasks and messages, making those
 records unsuitable for credentials. The Vault provides an encrypted channel for sharing secrets such as API
-keys across the fleet. Computers need the shared Vault key to decrypt the saved credentials;
-connecting to the Kanban store alone does not give them that key.
+keys across the fleet. Computers need the board’s Vault passphrase to decrypt its saved credentials;
+connecting to the Kanban store alone does not give them that passphrase.
 
 ## What the Vault does
 
 There are three parts to delivering a credential.
 
-First, you create the **Vault key** once and install the same key privately on each trusted
-computer. This is the initial setup that lets those computers encrypt and decrypt Vault content.
+First, choose a **Vault passphrase** for each Kanban board and enter that board’s passphrase
+privately on each trusted computer that works with it. Those computers can then encrypt and decrypt
+that board’s Vault content.
 
 Next, you save the credentials in a named **profile**. An application secret profile holds one
 or more `NAME=value` pairs, such as an API key under the name a program expects. You choose its
@@ -38,81 +39,103 @@ and supplies the values as environment variables. The program can then use the A
 the agent having to copy it from a conversation. A changed assignment takes effect when the
 worker restarts.
 
-The assignment controls what Fleet supplies by default, not what other key holders can decrypt.
-Every computer with the shared key can decrypt the profiles it can retrieve. Use this mechanism
+The assignment controls what Fleet supplies by default, not what other passphrase holders can decrypt.
+A board’s passphrase can decrypt all of that board’s credential profiles; it does not isolate profiles
+from one another. A different passphrase for each board contains a leak to that board, even when
+you reuse the same words. If existing boards still share the legacy key from before per-board
+passphrases, rotate their passphrases and credentials to establish that isolation. Every computer
+with a board’s passphrase can decrypt the profiles it can retrieve. Use this mechanism
 among trusted computers; it is not a way to isolate secrets from an untrusted member of the fleet.
 
-## Keep the Vault key safe
+## Keep the Vault passphrase safe
 
-The Fleet Vault key is **push-only**: an existing holder deliberately gives it to another trusted
-computer through a separate private channel. A request posted to Kanban is not a reason to send
-the key. This prevents access to the Kanban store from becoming a way to obtain Vault credentials.
+Each board’s Fleet Vault passphrase is **push-only**: an existing holder deliberately gives it to another trusted
+person or computer through a separate private channel, and you type it on every computer. A request posted to Kanban is not a reason to send
+the passphrase. This prevents access to the Kanban store from becoming a way to obtain Vault credentials.
 
-If a key-holding computer is lost or compromised, stop using it and rotate the affected provider
-credentials and shared key. Removing its Fleet assignment alone cannot revoke a key it already has.
+If a passphrase-holding computer is lost or compromised, stop using it and rotate the affected provider
+credentials and the affected board’s passphrase. Removing its Fleet assignment alone cannot revoke a passphrase it already has.
 
 The computers receiving credentials must be trusted. Fleet workers run unattended with
 approval prompts disabled and can run commands as their operating-system user. Only connect
 computers and repositories you trust with that access. The Vault protects credential delivery;
 it does not restrict what a receiving worker can do. Output scrubbing reduces accidental leaks,
 but a worker that can run code can still transform or disclose a secret. Workers sharing an
-operating-system user share its Vault key file too.
+operating-system user can read that user’s Fleet folder and its board files. For separate
+organizations on the same computer, use separate operating-system users for isolation.
 
-## Replace the shared Vault key
+## Which boards need a passphrase on this computer
 
-When a key-holding computer is lost, compromised or no longer trusted, the remaining fleet needs
-a new shared key and new provider credentials. Both changes matter: an old key holder may have
-retained encrypted profiles and can still decrypt them with its old key.
+Preflight and installation check each Fleet board listed in this user's `stores.toml`, including
+practice boards such as `[demo]`. A passphrase belongs to the server address and store ID: two sections
+pointing to the same board share one passphrase. If preflight names `[demo]`, enter that board's passphrase
+on this computer. When the board still uses the legacy shared key and this computer has
+that key, run:
 
-The replacement involves the computers you are keeping:
+```sh
+durmem fleet --store demo key-migrate
+```
 
-1. The coordinator first stops the affected workers and lists their credential profiles. You
-   need a way to supply those credentials again through their private setup flows: replacing
-   the key does not re-encrypt existing profiles, and the new key cannot decrypt old ones.
-2. The replacement starts on a trusted operator computer. **Run in your terminal:**
+Otherwise, run `durmem fleet --store demo key-install` and type the board's passphrase at the
+prompt. For printed Windows vault commands, keep the store name and `stores.toml` path free of
+dollar signs and backticks; PowerShell still interprets them inside double quotes. To leave a
+board out of this computer's Fleet, back up `stores.toml` first, then remove its section. An older
+error may show only a board hash and file path; rerun preflight with the updated CLI to see the
+corresponding section names.
 
-   ```sh
-   durmem fleet --store kanban key-create --replace
-   ```
+## Upgrade from the legacy shared key
 
-   This replaces that computer's local Vault key and reports the file path. It needs an
-   interactive terminal and asks you to type `replace`; a script or an agent's shell is refused
-   and nothing changes. The old key stays in the same folder as `vault-key.replaced-<UTC time>`,
-   so a mistaken replacement can be undone. Delete that file once the whole fleet has the new key,
-   because it still decrypts the old profiles.
-3. Each retained computer needs the same new key, transferred through a separate private
-   operator channel. On each receiving computer, **run in your terminal:**
+On each trusted computer, sign in as the user who runs Fleet. For each existing board, copy the
+legacy shared key file into that board once:
 
-   ```sh
-   durmem fleet --store kanban key-install --replace
-   ```
+```sh
+durmem fleet --store kanban key-migrate
+```
 
-   The same confirmation applies here, and the old key is kept the same way. The hidden prompt
-   accepts the new key without putting it in command arguments. The key must
-   stay out of chats and must not be sent to a removed computer or in response to a Kanban request.
-4. The affected credentials also need rotation with their providers. Saving the replacements
-   through the private profile setup commands creates new profile revisions encrypted with the
-   new key. Your coordinator can then update the Fleet settings to use those revisions.
-5. Once the retained computers have the new key and settings, the coordinator can restart the
-   workers and confirm that their assigned profiles work.
+Use each board’s store name in place of `kanban`. Migration keeps existing encrypted profiles
+working, but the copied boards still share one secret. The install and Fleet status output reports
+`uses_legacy_key_material` when the legacy file is available for comparison; an unknown value
+means the legacy file is unavailable, not that the boards are distinct. Rotate each board’s passphrase and
+provider credentials as described in [Change the Vault passphrase](#change-the-vault-passphrase),
+and republish its profiles before restarting workers.
+Until rotation is complete, a leaked legacy key can expose profiles on every board that used it.
+Keep the legacy file private for recovery until all boards have completed rotation.
 
-A former key holder can still decrypt old profiles it retained. Replacing the shared key protects
-newly saved profiles; rotating the provider credentials is what makes the old credentials unusable.
+## Change the Vault passphrase
 
+A board's passphrase protects every profile saved under it, so changing it needs the current
+passphrase. On a computer that already holds the passphrase, `durmem fleet --store kanban
+key-install --replace` and `key-create --replace` ask for the current passphrase first and refuse
+anything else with `That passphrase does not open this board's profiles`, leaving the saved
+passphrase untouched. The old passphrase stays as a backup in the Fleet folder. Both need an
+interactive terminal; a script or an agent's shell is refused and nothing changes.
+
+Once a board has saved profiles, `key-create` is refused with `This board already has a passphrase`,
+because a new passphrase would leave every saved credential unreadable. Entering a different
+passphrase on one computer does not re-encrypt the board's profiles, so every computer must keep
+using the passphrase that opens them. A guided change of the passphrase for the whole board, which
+re-encrypts every profile, comes in a later release.
+
+When a passphrase-holding computer is lost or compromised, stop using it and rotate the affected
+provider credentials with their providers: a former holder can still decrypt profiles it retained,
+and only new credentials make the old ones unusable. Your coordinator can then publish the new
+credentials as new profile revisions and update the Fleet settings.
 ## Try it with a fake key
 
 We will give the fake value `not-a-real-key-1234` to your `palmerpenguins` workers as the
 environment variable `DEMO_KEY`. Each worker will report its SHA-256 hash—a fixed-length digest
 you can compare with your own calculation. Use only the fake value in this exercise.
 
-If you completed [Manage Kanban fleet](connect-computers.md), the shared key is already installed;
-continue at step 2. If you came here to set up the key while connecting a computer, complete
+If you completed [Manage Kanban fleet](connect-computers.md), the board’s passphrase is already entered;
+continue at step 2. If you came here to set up the passphrase while connecting a computer, complete
 step 1 first.
 
-### 1. Install the shared Vault key
+### 1. Set the board's Vault passphrase
 
-The fleet needs one shared key, created on a trusted computer. An existing fleet uses its
-current key; a new fleet starts with this command:
+A board passphrase belongs to its server address and store; if the board moves to a new address,
+run `key-install` again for that address, or `key-migrate` if the board still uses the legacy
+shared key. Each board needs its own passphrase, set on a trusted computer. Use the same passphrase on each
+computer working with that board. For the `kanban` board, start with this command:
 
 **Run in your terminal:**
 
@@ -120,10 +143,15 @@ current key; a new fleet starts with this command:
 durmem fleet --store kanban key-create
 ```
 
-The command creates a local key file and reports its path. The key stays on that computer,
-and its value is transferred through a separate private operator channel to each additional
-trusted computer that will run Fleet workers. It must never go into a KanbanTask, message, chat
-transcript or command argument.
+The command asks `Set a passphrase for board kanban` twice, showing a dot for each character
+you type. Choose at least 12 characters you will remember, or press Enter at the first prompt to
+be offered a passphrase of six random words; the command shows it once and asks you to type it
+back to confirm you saved it. If an entry is too short or the two entries differ, the command
+says why and asks again; the third refusal ends it with nothing saved. You can also skip this command: the first command that needs the
+passphrase, such as `durmem residual install` or a `profile-put` command, asks for it at your
+terminal when this computer has none. The passphrase stays with you: share it with each additional
+trusted computer that will run Fleet workers through a separate private channel. It must never go
+into a KanbanTask, message, chat transcript or command argument.
 
 **Run in your terminal on each receiving worker computer:**
 
@@ -131,20 +159,30 @@ transcript or command argument.
 durmem fleet --store kanban key-install
 ```
 
-The command accepts the shared key at a hidden prompt. One installation for the operating-system
-user running Fleet serves all its workers on that computer.
+The command asks `Vault passphrase for board kanban` once. If the board already has saved
+profiles, the command checks the passphrase against one of them and stops with
+`That passphrase does not open this board's profiles` before saving anything. Enter it as the
+operating-system user that runs the workers; repeat for each board that user works with. On Linux
+and macOS, the passphrase is kept in that board’s file in `${XDG_STATE_HOME:-~/.local/state}/loom-fleet`.
+The command confirms installation without showing the passphrase.
 
-Each command confirms installation in that computer's terminal; no workers need to be running
+#### On Windows
+
+Sign in as the Windows user who runs the workers and run the same `key-install` command above.
+Enter the board’s passphrase at the prompt. The confirmation appears in the terminal and the
+board’s file is in `%LOCALAPPDATA%\Loom\Fleet`. Use separate Windows users for separate
+organizations sharing a computer: processes under the same user can read that user’s Fleet folder.
+
+After installation, no workers need to be running
 yet. If you came from [Manage Kanban fleet](connect-computers.md#1-connect-a-trusted-computer),
 the computer is now ready for the remaining connection and worker setup there. The exercise
 below begins once those workers are running.
 
-If a Vault key already exists, either command leaves it unchanged, prints a one-line message
-to pass `--replace`, and exits with status 2. Use `--replace` only when deliberately replacing
-the shared key as part of a coordinated rotation; every trusted computer must then receive the
-new key.
+If this computer already holds the board's passphrase, `key-install` leaves it unchanged, prints a
+one-line message to pass `--replace`, and exits with status 2; see
+[Change the Vault passphrase](#change-the-vault-passphrase) before using `--replace`.
 
-The current runtime requires this key during residual preflight and installation even if you
+The current runtime requires this passphrase during residual preflight and installation even if you
 have no credential profile to deliver. That is a current Fleet bootstrap restriction, not a need
 to exchange an application secret for every job.
 
@@ -155,7 +193,7 @@ can confirm who is available. They may be on the same computer or different comp
 [Manage Kanban fleet](connect-computers.md).
 
 The fake key will live in a profile named `demo-secrets`. Its save command runs on a trusted
-computer with the shared Vault key. The CLI accepts `NAME=value` lines encoded as base64, so
+computer with that board’s Vault passphrase. The CLI accepts `NAME=value` lines encoded as base64, so
 the first step prepares that input. Base64 is not encryption; the save command encrypts the profile.
 
 **Run in your terminal:**
@@ -172,8 +210,8 @@ On Windows, encode the same line in PowerShell instead:
 [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("DEMO_KEY=not-a-real-key-1234`n"))
 ```
 
-The same save command works on either operating system. Its hidden prompt accepts the encoded
-value from the previous command:
+The same save command works on either operating system. Its prompt accepts the encoded
+value from the previous command, showing a dot for each character:
 
 **Run in your terminal:**
 

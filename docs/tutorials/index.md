@@ -2,7 +2,7 @@
 
 <!-- loom-doc: slug=tutorials; audience=both; section=tutorials -->
 Use these tutorials to practice saving, connecting, and acting on project memories. Read
-[What is Durmem](../guide/what-is-durmem.md) for the basic concepts, then complete
+[Why Durmem](../guide/what-is-durmem.md) for the basic concepts, then complete
 [Quickstart](../guide/quickstart.md). The examples use the
 `palmerpenguins` repository and `[demo]` store, and explain how to adapt their outcomes to your own
 project.

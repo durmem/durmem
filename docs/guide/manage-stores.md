@@ -177,9 +177,25 @@ removed. This does not revoke the server key; copies on other computers remain v
 is separately replaced. To connect this computer again, follow the Quickstart with the same
 account and server.
 
+To remove the local connections created when you signed in with an email address, run:
+
+```sh
+durmem logout --email you@example.com
+```
+
+Signing in with `--email` records that address in each connection it creates, as `account_email`.
+The command lists the sections whose recorded address equals the one you typed (compared without
+regard to case) and asks you to confirm. It never removes a section recorded for a different
+address or one with no `account_email`. On a computer with no terminal, run the command once
+without `--yes`: it prints the list, removes nothing, and says confirmation is required. Run it
+again with `--yes` once the list is right. Connections created without `--email`, or before
+`account_email` was recorded, require `--store`.
+
 ## Revoke a store key
 
-A store key grants access to that store. If a key may have been exposed, start the replacement
+A store key opens its own store, and can delete it, unlock it, or change its domain. It cannot delete
+another store in your account or change that store's domain. Unlocking opens every store in your
+account, and a key can create new stores. If a key may have been exposed, start the replacement
 process with the store's exact name:
 
 **Run in your terminal:**
@@ -237,13 +253,52 @@ exists has passed that check. To look inside, list its contents:
 tar -tzf FILE
 ```
 
-The archive holds the store's database, its rules and a manifest. You can back up each store once
-per hour, and an archive can be at most 2 GB. Keep the file as a copy of the store. The
+The archive holds `capsule.tar` with the store's database and rules, `attest.json` and
+`manifest.json`. You can back up each store once per hour, and an archive can be at most 2 GB. Keep the file as a copy of the store. The
 [CLI reference](../reference/cli.md#back-up-a-store) lists the options and exit codes.
 
 On the hosted service, Durmem also makes a nightly backup of each hosted store on the same server.
 You can download and keep a backup of your store. See the
 [Privacy Policy](https://durmem.ai/privacy) for how Durmem protects your data.
+
+## Restore a store from a backup
+
+Restore replaces the contents of a store you own with a backup of that same store. Facts saved
+after the backup was made will be lost, and agents cannot use the store for a short time. If you
+may want to return to the current contents, run `durmem backup STORE_NAME` first. The server keeps the
+replaced contents as a safety copy in your organization's storage until the next successful restore
+of the store or until you delete the store.
+
+If the store's types or rules have changed since the backup, restoring also replaces them with
+the old versions. The command asks before discarding those changes; make a new backup first if
+you may need them. Without a terminal, add `--override-rules` to confirm this choice. This command
+cannot restore a store with a Kanban board.
+
+A restore needs free space in your organization's storage of several times the size of the store. If
+there is too little, the command says so and changes nothing. The command restores stores and backups
+of up to 256 MiB; for a larger one, contact the server operator.
+
+**Run in your terminal:**
+
+```sh
+durmem restore STORE_NAME --from FILE
+```
+
+Replace `STORE_NAME` with its name from `durmem list_stores` and `FILE` with the backup file.
+Check the backup date and type the store handle shown by the command to confirm. If the result is
+not known yet, use the request ID printed by the command to check it before trying again:
+
+**Run in your terminal:**
+
+```sh
+durmem restore STORE_NAME --status ID
+```
+
+If the command printed no ID, or the result cannot be confirmed, wait an hour and then look at the
+store: if facts saved after the backup are gone, it was restored. If they are still there, you can run
+the restore again with the same file. A restore that is still waiting is finished first.
+
+See the [CLI reference](../reference/cli.md#restore-a-store) for options and exit codes.
 
 ## Delete a store
 
@@ -256,7 +311,9 @@ connection from this computer.** Check the exact store name carefully before run
 durmem drop_store STORE_NAME --confirm STORE_NAME
 ```
 
-Replace both occurrences of `STORE_NAME` with the chosen store's exact name.
+Replace both occurrences of `STORE_NAME` with the chosen store's exact name. The command signs in
+with that store's own key, so the store must be connected on this computer. If it is not, run
+`durmem login` first, or delete the store on the Stores page of the website.
 
 The confirmation must exactly repeat the store name. If the command reports that the outcome is
 unknown, check the store on its server before retrying; it may already have been deleted.

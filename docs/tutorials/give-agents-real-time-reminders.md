@@ -35,7 +35,7 @@ First, check that Durmem is connected and its hooks are enabled in your harness:
 
 - **Codex:** If asked to trust hooks from the `loom` plugin (`loom@durmem`), trust them permanently.
   Start `codex`, enter `/hooks`, and confirm `SessionStart`, `UserPromptSubmit`, `PreToolUse`,
-  `PostToolUse`, `PreCompact`, and `PostCompact` are enabled.
+  and `PostToolUse` are enabled.
 - **Claude Code:** In Claude Code, enter `/hooks` and confirm the `loom` plugin appears under
   `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, and `PreCompact`. If Claude Code
   is launched with `--bare`, its hooks are not available.
@@ -85,6 +85,24 @@ my prompt or you looked it up separately.” Compare it with the saved instructi
 lookup shows recall, but does not confirm hook delivery. The count answer should say whether
 rows with missing sex were dropped. If the reminder is missing, use the connection
 checks in section 1 and confirm that the new session is using the same store and project.
+
+Before repeating this check on another computer, ask its agent to verify the repository's
+workspace and the store selected by its hooks. A session-default choice selects the store for
+MCP calls that do not name one; a persistent workspace mapping takes precedence for hooks. If the
+hook store differs, follow [Choose a store for a project](../guide/manage-stores.md#choose-a-store-for-a-project)
+to correct the workspace mapping.
+
+To check the keyword trigger, ask the agent to show the literal `UserPromptSubmit` hook advisory
+supplied with the penguin-count question above. Then open another fresh session, ask an unrelated
+question such as “What time is rehearsal?”, and ask its agent to show the literal advisory supplied
+with that question. Compare the two: the keyword trigger delivers the reminder for the matching
+prompt, not the unrelated one. The same Directive can still reach the session through `SessionStart`
+or similarity-matched context, so its presence alone does not prove the keyword trigger fired.
+
+For a Kanban worker, let the worker finish its current turn before publishing the matching task.
+Its next wake supplies a new prompt. Discovering an assignment through a board lookup during
+an existing turn does not fire `UserPromptSubmit`; that trigger runs when the harness receives
+a new user prompt.
 
 ## 4. Preview a reminder without doing the work
 

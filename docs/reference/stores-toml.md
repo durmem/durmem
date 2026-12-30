@@ -26,8 +26,11 @@ is the global fallback when no command, session, or applicable Workspace mapping
 explicit `--store` or harness session choice can select another store without changing this file.
 Change the saved `default` only to select another section already in the file.
 
-New store names are normalized to lowercase letters, numbers and underscores. If normalization
-leaves no characters, the generated section name is `durmem`. Existing section names stay unchanged.
+New store names are normalized to lowercase letters, numbers and underscores, and cut to 30
+characters. The hosted create-store form requires a name; a value that normalizes to nothing becomes
+`durmem`. The create-store command and API use `store` when the name is missing or empty, before
+normalization; a supplied value that normalizes to nothing becomes `durmem`. Existing section names
+stay unchanged.
 
 ## Fields
 
@@ -45,6 +48,7 @@ leaves no characters, the generated section name is `durmem`. Existing section n
 - `web_origin` — the HTTPS web origin used for sign-in, plugin downloads, and the WebSocket
   fallback when a proxy cannot reach the data port. Setup-managed; the canonical `endpoint`
   remains unchanged whichever route is used.
+- `account_email` — the address you signed in with, written by `durmem login --email`; `durmem logout --email` removes only sections that record it. Delete this line from a block before you share it.
 - `ca_file` — an optional path to a certificate file for a self-signed server; set it with `durmem setup --ca-file` or `durmem login --ca-file`.
 
 You can edit `description` or `socks_proxy`. Setup manages `namespace_scheme` and `fastembed_model`;
@@ -58,7 +62,8 @@ through a secure private channel to the teammate who should have access.
 
 Your teammate adds that block to their own `~/.loom/stores.toml`, keeping their existing stores
 and settings. If the block's name is already in use for a different store, they give the new
-block a different local name rather than replacing the existing connection. A `ca_file` or
+block a different local name rather than replacing the existing connection. A teammate with no other
+store also adds a top-level default line above the block, such as `default = "demo"`. A `ca_file` or
 `socks_proxy` setting may need adjusting for their computer.
 
 After restarting their harness, they can ask their agent to connect to the shared store by its

@@ -136,7 +136,10 @@ review contributes to the ongoing project plan.
 
 The coordinator handles routine questions between workers. If a question needs your judgment,
 it brings you the choice and explains its consequences. Otherwise, it continues through the
-Milestone without requiring you to manage those exchanges.
+Milestone without requiring you to manage those exchanges. When you reserve a choice for
+yourself, say so in the execution prompt. For example, “Ask me before changing the report's
+missing-data policy.” The coordinator should keep that decision pending until you answer and
+then carry your answer into the waiting work.
 
 ## 4. Read the final result
 

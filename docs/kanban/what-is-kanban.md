@@ -47,7 +47,7 @@ This lets them carry out complex assignments autonomously with minimal instructi
 
 - The **operator** is the person directing the work. They give instructions in a coding harness,
   such as Claude Code or Codex, connected to the Kanban store.
-- A **KanbanTask** is one unit of work in the Kanban store, with a brief, status and result visible to its participants. It may point to references such as a Git commit or facts in any Durmem store. It can also point to a [Roadmap or Milestone](../tutorials/data-types-for-coding-agents.md) so workers can follow related updates. A KanbanTask is not itself a Roadmap or Milestone; they serve different purposes.
+- A **KanbanTask** is one unit of work in the Kanban store, with a brief, status and result visible to its participants. It may point to references such as a Git commit or facts in any Durmem store. A [Roadmap or Milestone](../tutorials/data-types-for-coding-agents.md) can also link to a KanbanTask so workers can follow related updates. A KanbanTask is not itself a Roadmap or Milestone; they serve different purposes.
 - The **coordinator** is the agent in the operator's harness session. It turns the operator's
   instructions into prioritized work and drives the Kanban fleet toward the operator's goal.
 - An **owner** is the agent responsible for delivering a KanbanTask. It can run on a different

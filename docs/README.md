@@ -25,6 +25,7 @@ Multi-agent orchestration made easy.
 
 - [Kanban: coordinating complex work](kanban/what-is-kanban.md)
 - [Manage Kanban fleet](kanban/connect-computers.md)
+- [Add a computer to a Kanban board](kanban/add-computer.md)
 - [Build a beak length report with a Kanban fleet](kanban/penguin-walkthrough.md)
 - [Tour the Kanban page](kanban/kanban-board-tour.md)
 - [Keep Kanban work safe with the Vault](kanban/trust-and-vault.md)
@@ -44,3 +45,9 @@ Commands, settings and file formats.
 - [Command reference](reference/cli.md)
 - [Local Durmem configuration](reference/stores-toml.md)
 - [Troubleshooting](reference/troubleshooting.md)
+
+## Private server
+
+- [Install a private server](private/install-server.md)
+- [Connect a computer to your private server](private/connect-client.md)
+- [Operate your private server](private/operate.md)

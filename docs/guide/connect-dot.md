@@ -99,18 +99,13 @@ or automatic context injection. To see how Durmem works for an agent without hoo
 
 ## Kanban work with Dot or Muse
 
-Dot and Muse can work on an existing `[kanban]` board in an explicitly approved conversation.
-Read the installed `loom-kanban` skill first and follow its enrollment and action rules. Keep the
-coding store as the memory default and connect the board separately with `set_default=false`.
+You can use an existing `[kanban]` board only in a conversation you explicitly approve. Follow
+the installed `loom-kanban` skill for enrollment and board actions. Keep your coding store as
+the default and load the board separately. Connector calls must use this conversation's current
+chat ID; never guess or reuse another chat's ID.
 
-On each user-authorized turn or wake: heartbeat, read `kanban_my_actions`, handle queued actions
-in rank order, then claim the highest-ranked task whose capability checks actually hold. Work
-the run and submit its result when complete, or checkpoint progress before ending the turn.
-Acknowledge directed messages in that turn. Use the current chat ID on every connector call;
-Muse uses `harness="muse"` where Dot uses `harness="dot"`.
-
-This integration does not schedule another wake or install a Fleet worker. When the conversation
-is not running, it is not an unattended worker; return for another authorized turn to continue.
+Dot and Muse do not wake automatically or run as Fleet workers. Kanban work continues only in a
+conversation you start or approve.
 
 ## Update the connection
 

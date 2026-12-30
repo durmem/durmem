@@ -11,9 +11,14 @@ Find the symptom that matches what you see, then follow its cause and fix.
 
 ## Setup does not list my agent
 
-**Cause:** Setup detects supported coding harnesses whose commands are available on this computer.
+**Cause:** Setup detects command-line harnesses from their executable names. Muse and Dot have no
+command to detect: setup finds Muse from `~/workspace/custom-connectors` and Dot from
+`~/.loom/connectors/dot`.
 
-**Fix:** Install the harness, then run `durmem setup` again. To select one installed harness directly, use `durmem setup --harness codex`, `durmem setup --harness claude`, or `durmem setup --harness opencode`; `durmem setup --harness hermes` connects Hermes.
+**Fix:** Install the harness, then run `durmem setup` again. To select a harness directly, use
+`durmem setup --harness codex`, `durmem setup --harness claude`, or
+`durmem setup --harness opencode`; `durmem setup --harness hermes` connects Hermes,
+`durmem setup --harness muse` selects Muse, and `durmem setup --harness dot` selects Dot.
 
 ## Durmem is enabled but my agent says its tools are unavailable
 
@@ -31,7 +36,7 @@ for your harness, then start a new session and ask the agent to use Durmem again
 
 **Cause:** The verification code is invalid or expired, sign-in requests were throttled, or store provisioning is still running.
 
-**Fix:** Start `durmem login` again and use the newest code from your email. If sign-in reports too many code requests, wait five minutes before requesting a new code. Web sign-in and CLI setup share limits for your email address and network, so switching between them does not reset the wait. If provisioning timed out, retry `durmem login` with the same email to check its status; the retry is safe. Sign-in and setup emails include your server’s support contact when one is configured.
+**Fix:** Start `durmem login` again and use the newest code from your email (on a private server that does not send email, ask your administrator for a fresh code). If sign-in reports too many code requests, wait five minutes before requesting a new code. Web sign-in and CLI setup share limits for your email address and network, so switching between them does not reset the wait. The service also caps how many first sign-in codes it sends to new addresses each hour. When that cap is reached the page looks the same as a normal request but no email is sent, so if no code arrives within a few minutes, try again later. If provisioning timed out, retry `durmem login` with the same email to check its status; the retry is safe. Sign-in and setup emails include your server’s support contact when one is configured.
 
 ## A store is missing
 
@@ -74,18 +79,10 @@ Check the current result again from a fresh session in the same store and projec
 maintenance.
 
 **Fix:** Contact your server administrator or support if the server cannot reopen the storage. If the
-store is explicitly still locked, you can try `durmem unlock_store --params '{"section":"NAME"}'`
-with its exact name. If it remains unavailable, contact your administrator; hosted users can
+store is explicitly still locked, you can try `durmem unlock_store --store NAME`
+with its exact name. The command uses that store's own key, so the store must be connected on this
+computer. If it remains unavailable, contact your administrator; hosted users can
 [open an issue on GitHub](https://github.com/durmem/durmem/issues).
-
-In Windows PowerShell 5.1, replace `NAME` with the locked store's exact name and pass the JSON through a UTF-8 file without a byte-order mark:
-
-**Run in your terminal:**
-
-```powershell
-[System.IO.File]::WriteAllText((Join-Path $PWD 'params.json'), '{"section":"NAME"}', [System.Text.UTF8Encoding]::new($false))
-durmem unlock_store --params-file ./params.json
-```
 
 ## Durmem cannot reach the server
 
@@ -96,6 +93,16 @@ durmem unlock_store --params-file ./params.json
 If an older hosted connection still lists the service's former address, `durmem setup` updates the endpoint and web origin to `durmem.ai`. It adds a web origin if needed, preserves your store and credentials, and keeps an exact copy of the first pre-migration file next to `stores.toml` as `stores.toml.pre-durmem-migration`. Restart your harness afterward. If setup cannot edit the file safely, run `durmem login --base https://durmem.ai` with the same account to refresh it.
 
 An older Durmem plugin that was installed from the service's former address is replaced by `durmem setup` the same way. If setup instead says the old `loom` marketplace is "not verifiably Durmem's", that marketplace was added from some other address, so setup changed nothing. If it is yours, run the two removal commands the message prints, then run `durmem setup` again.
+
+## The server answers "misdirected request"
+
+**Cause:** Your private server answers only on its exact configured address. The browser or client
+reached it by a different host name or port (HTTP status 421, `{"detail": "misdirected request"}`).
+
+**Fix:** Open `https://NAME` exactly as you gave it to setup, with no port. If the server is a test VM
+reached through a forwarded port, serve it on local port 443 with the SSH tunnel in
+[Try it on a test VM](../private/install-server.md#try-it-on-a-test-vm) and point the name at
+`127.0.0.1` on your computer.
 
 ## Saving or searching fails while downloading the embedding model
 
@@ -126,7 +133,9 @@ first server check. The error names the route that failed, for example `direct T
 cannot reach the Durmem server at tcp://durmem.ai:7443: the peer did not send a ZeroMQ greeting; it
 answered 'Other TCP connections is turned off'` (or `the peer sent no ZeroMQ greeting` when the
 gateway says nothing), so it does not point at your sign-in. An install that predates this message
-waits 30 s and then says `key not accepted or server unreachable`; sign-in is fine in that case too.
+waits 30 s and then says `key not accepted or server unreachable`; sign-in is fine in
+that case too. For a slow request after the server has answered, the current CLI says
+`server did not finish the request within 30 seconds; try again` instead.
 
 **Cause:** Sign-in uses HTTPS, while store calls use the server's data port. For durmem.ai,
 that port is 7443. Some proxies allow only HTTPS port 443, rather than the server's data port.
@@ -182,9 +191,10 @@ harness or open a new session so it loads the updated configuration.
 
 ## Setup reports an unusable private runtime
 
-Rerun the installer from the server you originally used. If setup still cannot repair
-the runtime, contact support. Setup preserves the existing environment instead of clearing
-it while it may be in use.
+Rerun the installer from the server you originally used. On macOS and Linux it deletes an
+unusable `~/.loom/venv` and creates it again, and deletes nothing else under `~/.loom`. On
+Windows, setup preserves the existing environment instead of clearing it while it may be in
+use. If setup still cannot repair the runtime, contact support.
 
 ## Windows command or setup issues
 
@@ -206,7 +216,7 @@ The installer retries a failed uv download up to three total attempts, waiting 2
 durmem update
 ```
 
-Then follow the next section to refresh the Codex plugin, or run `durmem setup` again for Claude Code, and start a new session. Ask the agent to use Durmem; its tools should answer within a few seconds.
+This also refreshes the plugin for Claude Code. For Codex, follow the next section. Then start a new session. Ask the agent to use Durmem; its tools should answer within a few seconds.
 
 ## Setup says the Codex plugin runtime differs from the Durmem command (Windows)
 
@@ -219,6 +229,8 @@ Then follow the next section to refresh the Codex plugin, or run `durmem setup` 
 ```sh
 durmem update
 ```
+
+If setup reports the same problem again here, continue with the next step.
 
 Open a new terminal, then run:
 
@@ -309,7 +321,7 @@ Open a new terminal and run `durmem setup` again. It adds the marketplace under 
 
 ## Codex fails to start its sandbox on Ubuntu 24.04
 
-On Ubuntu 24.04 or later, if Codex reports `bwrap: Operation not permitted` or a uid-map permission error, follow the [official sandbox prerequisites](https://learn.chatgpt.com/docs/sandboxing#prerequisites). Install Codex using the [official CLI instructions](https://learn.chatgpt.com/docs/codex/cli) if needed. Do not use `danger-full-access` as the default remedy or disable Codex's sandbox. The documented Ubuntu remedy installs bubblewrap and Ubuntu's additional AppArmor profile; if that profile is unavailable or your administrator disallows it, stop and consult the prerequisites or administrator. These remedy commands have not been verified end to end on a fresh Ubuntu host.
+On Ubuntu 24.04, if Codex reports `bwrap: Operation not permitted` or a uid-map permission error, follow the [official sandbox prerequisites](https://learn.chatgpt.com/docs/sandboxing#prerequisites). Install Codex using the [official CLI instructions](https://learn.chatgpt.com/docs/codex/cli) if needed. Do not use `danger-full-access` as the default remedy or disable Codex's sandbox. The documented 24.04 remedy installs bubblewrap and Ubuntu's additional AppArmor profile; if that profile is unavailable or your administrator disallows it, stop and consult the prerequisites or administrator. On Ubuntu 25.04, the Ubuntu bubblewrap package should work without extra AppArmor setup; its `bwrap-userns-restrict` profile is included with the `apparmor` package. Follow the official prerequisites for other releases. These remedy commands have not been verified end to end on a fresh Ubuntu host.
 
 **Run in your terminal, outside the failing Codex session:**
 
@@ -321,6 +333,29 @@ sudo apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict
 ```
 
 This profile allows unprivileged user namespaces for bwrap only and does not disable AppArmor's restriction globally. Restart Codex with its normal sandbox enabled.
+
+## A store restore is refused
+
+- Older backup format: make a new backup with `durmem backup`.
+- Different store or a previous store with the same name: use a backup of the current store.
+- Damaged or unrecognized backup: use an intact backup made by this server.
+- Types or rules changed since the backup: add `--override-rules` to restore anyway and lose those
+  changes. Back up the store first if you may need them.
+- The backup declares a type that Durmem now provides itself: it cannot be restored. Use a newer backup.
+- Store has a Kanban board: this command cannot restore it; contact the server operator.
+- Missing full-access key or operator-only store: use the store's full-access key or contact the operator.
+- Store or backup larger than 256 MiB: contact the server operator.
+- Not enough free space: a restore needs several times the size of the store in the organization's
+  storage, and room on the server's data disk. Ask the server operator to enlarge the storage with
+  `durmem-admin org resize` or to free disk space, then retry.
+- Stores can be read but not changed: the paid period has ended; renew, or delete data first.
+- More than 30 minutes before the server could start the restore: run the command again on a faster connection.
+- Another backup or restore is running: wait for it to finish, then retry.
+- Result not known yet: run `durmem restore STORE --status ID` with the request ID before trying again.
+- Result could not be confirmed, no request ID was printed, or there is no result after an hour: once an
+  hour has passed, look at the store. If facts saved after the backup are gone, it was restored. If they
+  are still there, run the restore again with the same file. A restore that is still waiting is finished
+  first.
 
 ## I am still stuck
 

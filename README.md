@@ -10,8 +10,8 @@ project goals, decisions, instructions and findings once, so connected agents ca
 later sessions. Relevant reminders help long-running agents stay on course. Shared knowledge
 reduces repeated explanations, rediscovery and rework, saving time and tokens.
 
-Start with the free hosted tier (five stores, 200 MB): [Install](INSTALL.md). Need help?
-[Ask in the Issues tab](https://github.com/durmem/durmem/issues).
+Claude Code, Codex and OpenCode work with Durmem. Start with the free hosted tier (five stores,
+200 MB): [Install](INSTALL.md).
 
 ## Fully automated multi-agent pipeline
 
@@ -41,10 +41,8 @@ Published evaluations cover consistency when facts change (STALE), recall across
 ## Flexible plans
 
 The free hosted tier includes five managed stores and 200 MB of total storage, with no per-agent
-limits and encryption at rest. Teams that
-want full control of their data and access can [contact Durmem](mailto:info@durmem.ai) about
-self-hosting Durmem on their own network. For help with bugs or setup, use the Issues link below.
-See [current plans](https://durmem.ai/#pricing).
+limits and encryption at rest.
+For help with bugs, setup or running Durmem on your own server, use the Issues link below. See [current plans](https://durmem.ai/#pricing).
 
 ## Start in minutes
 
@@ -74,5 +72,6 @@ Using Meta's Muse or OpenAI's Dot? Ask the assistant to read its setup page:
 ## Issues and feedback
 
 Please report bugs and share feedback in this repository's
-[Issues tab](https://github.com/durmem/durmem/issues). If Durmem helps you, star the repository
+[Issues tab](https://github.com/durmem/durmem/issues). You need a GitHub account to open an issue.
+For security reports, follow [SECURITY.md](SECURITY.md). If Durmem helps you, star the repository
 so others can find it.

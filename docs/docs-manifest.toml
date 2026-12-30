@@ -158,6 +158,15 @@ next = "penguin-walkthrough"
 verified = ""
 
 [[doc]]
+slug = "add-computer"
+file = "kanban/add-computer.md"
+section = "kanban"
+audience = "both"
+group = "Kanban"
+order = 202
+verified = ""
+
+[[doc]]
 slug = "penguin-walkthrough"
 file = "kanban/penguin-walkthrough.md"
 section = "kanban"
@@ -258,7 +267,7 @@ verified = ""
 slug = "install-server"
 file = "private/install-server.md"
 section = "private"
-audience = "private"
+audience = "both"
 group = "Private server"
 order = 400
 next = "connect-client"
@@ -268,18 +277,17 @@ verified = ""
 slug = "connect-client"
 file = "private/connect-client.md"
 section = "private"
-audience = "private"
+audience = "both"
 group = "Private server"
 order = 401
 previous = "install-server"
-next = "operate"
 verified = ""
 
 [[doc]]
 slug = "operate"
 file = "private/operate.md"
 section = "private"
-audience = "private"
+audience = "both"
 group = "Private server"
 order = 402
 previous = "connect-client"

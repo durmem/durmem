@@ -56,10 +56,12 @@ you to sign in for each session. Those credentials may be a long-lived token, an
 saved account sign-in, depending on the harness. The choice also determines billing: model work
 authenticated with an API key can be billed per request.
 
-Fleet uses a shared Vault key to exchange encrypted worker credentials. The
-[Vault setup](trust-and-vault.md#1-install-the-shared-vault-key) explains how to install that key
+Fleet uses a separate Vault passphrase for each Kanban board to exchange encrypted worker credentials. The
+[Vault setup](trust-and-vault.md#1-set-the-boards-vault-passphrase) explains how to enter that passphrase
 privately on this computer. Residual preflight requires it even if your planned work needs no
-application secrets. The key stays on the participating computers, not in a Durmem store.
+application secrets. Preflight checks every Fleet board listed on this computer, including
+practice boards. See [which boards need a passphrase](trust-and-vault.md#which-boards-need-a-passphrase-on-this-computer)
+if it names a board you did not expect. The passphrase stays with you and the participating computers, not in a Durmem store.
 
 A **Vault profile** is a named set of credentials you choose to supply to selected workers.
 For example, a profile named `test-secret` could hold an API key for a test service used by both
@@ -129,7 +131,7 @@ opencode auth list
 #### Claude Code: supply a token or API key
 
 Claude Code workers can receive a subscription setup token or an Anthropic API key through a
-Vault profile. After the shared Vault key is installed, you can save either credential and tell
+Vault profile. After the board’s Vault passphrase is entered, you can save either credential and tell
 the coordinator which workers should receive it. The examples below use `test-secret` as the
 profile name; an existing suitable profile works too.
 
@@ -145,7 +147,7 @@ claude setup-token
 After you complete the sign-in flow, Claude provides the token. This command saves it in the
 Vault through a hidden prompt:
 
-**Run in a terminal on a computer with the shared Vault key:**
+**Run in a terminal on a computer with the board’s Vault passphrase:**
 
 ```sh
 durmem fleet --store kanban profile-put-claude --profile-id test-secret
@@ -153,7 +155,7 @@ durmem fleet --store kanban profile-put-claude --profile-id test-secret
 
 **With an Anthropic API key**, the corresponding command accepts the key through a hidden prompt:
 
-**Run in a terminal on a computer with the shared Vault key:**
+**Run in a terminal on a computer with the board’s Vault passphrase:**
 
 ```sh
 durmem fleet --store kanban profile-put-claude --profile-id test-secret --kind api-key
@@ -163,10 +165,36 @@ The profile uses one of these two methods. API-key workloads use Anthropic's API
 
 When you ask the coordinator to start Claude workers in step 3, you can name `test-secret` as
 their profile. Fleet supplies its credential when those workers start. Each computer running
-them needs the shared Vault key to decrypt it. Their first check-in will let the coordinator
+them needs the board’s Vault passphrase to decrypt it. Their first check-in will let the coordinator
 confirm that authentication is working.
 
 To rotate a credential, rerun the matching profile command and enter the new token or API key when prompted. Then ask the coordinator to update the workers' desired configuration to the new profile revision and republish it; Fleet supplies the new credential to those workers when they next start.
+
+### Prepare for Julia script-test jobs
+
+Before assigning Julia-backed script tests, put juliaup's `julia` launcher on the worker job's
+PATH and install its `1.10` channel with `juliaup add 1.10`. Select that channel for the test job
+and check it in the worker's actual command environment.
+
+**Run in the test job's shell on macOS or Linux:**
+
+```sh
+export JULIAUP_CHANNEL=1.10
+julia --version
+```
+
+**Run in the test job's PowerShell session on Windows:**
+
+```powershell
+$env:JULIAUP_CHANNEL = '1.10'
+julia --version
+```
+
+The check must print `julia version 1.10.x`. Keep the selected environment for the test commands;
+a check in your interactive terminal alone does not verify an unattended worker. Use a Julia
+depot writable by the worker's operating-system user, and follow the setup steps in the task brief
+to generate its local dependency environment. Ask the coordinator to assign Julia test tasks
+only to workers that pass these checks.
 
 ### Run preflight and install the residual
 
@@ -188,7 +216,7 @@ durmem residual status
 
 Here, `--store kanban` names the `[kanban]` store for the installation command.
 
-Preflight checks the local connection registry, Vault key and dependencies across configured
+Preflight checks the local connection registry, Vault passphrase and dependencies across configured
 stores and, on Linux, that cron is available. On success it prints `Fleet residual preflight: OK`; when a
 check fails it prints a one-line reason and exits with status 1. Installation also checks authentication
 for the harnesses configured on this computer.
@@ -206,8 +234,8 @@ so workers can continue running unattended.
 
 The output of `durmem residual status` should report a `host_id`,
 `process_model` of `resident_daemon`, `schedule_installed: true`, a live `pid`, and
-`vault_key_installed: true`. Together, these show that the local daemon is running and has its
-Vault key; the coordinator will check its connection to the fleet next. On Windows,
+`vault_key_installed` showing `true` for the board. Together, these show that the local daemon
+is running and has that board’s Vault passphrase; the coordinator will check its connection to the fleet next. On Windows,
 the scheduled workers require the operating-system user to be signed in.
 
 ## 2. Ask the coordinator to check the computer
@@ -230,7 +258,11 @@ errors when you need to investigate a connection.
 The coordinator can now start workers on the connected computer. It needs to know the repository,
 branch, harness, model and worker count. We will start with one worker on `palmerpenguins`; you
 can use your own repository in the same way. A private repository also needs Git access from each
-worker computer. Use these example settings when you ask the coordinator to start a worker on [kanban]:
+worker computer, under the operating-system user running Fleet. For your own private repository,
+ask the local coding agent to verify Git can read the intended branch before starting a worker.
+Complete any browser sign-in on that computer so Git can authenticate under the Fleet user.
+
+Use these example settings when you ask the coordinator to start a worker on [kanban]:
 
 | Setting | Practice value |
 | --- | --- |
@@ -264,6 +296,28 @@ settings and whether its workers are checking in:
 
 The report appears in your coordinator conversation. It should show the requested model and
 repository for each worker, whether it is idle or busy, and any computer that needs attention.
+
+When you use two computers, ask the coordinator to check the project connection on both:
+
+**Tell your coding agent:**
+
+> Verify that every worker's actual checkout selects the intended workspace and project memory
+> store, including the store used by its hooks. Show the repository, workspace and selected store
+> for each computer. Explain any mismatch before we start work.
+
+The Kanban store coordinates assignments; the project store holds the rules and plan. Both
+computers need the same project memory. A working MCP connection alone does not establish which
+store the hooks use. The [Quickstart](../guide/quickstart.md#choose-this-sessions-default-store)
+explains the session choice and persistent workspace selection.
+
+On Windows, check these results before assigning a longer task:
+
+- The computer appears on the intended Kanban board with a recent residual report, and the
+  coordinator confirms that board's Vault passphrase is ready.
+- The Windows user running Fleet is signed in, with the chosen harness authenticated. Claude
+  workers need the Claude profile described in [worker authentication](#set-up-worker-authentication).
+- That same Windows user can read the intended Git branch, and the worker reports the expected
+  project store from its checkout.
 
 You can change capacity through the same conversation—for example, “Add a second palmerpenguins
 worker on that computer,” or “Reduce it to one worker again.” The coordinator updates the

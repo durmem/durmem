@@ -8,26 +8,19 @@ core memory tools for one store.
 The Durmem plugin remains the recommended way to use Durmem: it gives your agent every Durmem
 tool and the guidance that goes with them. Use the web endpoint only when the plugin is not an option.
 
+## Coordinate work across agents
+
+Use the web endpoint to give a client six memory tools for one store. To coordinate work across
+agents, install the CLI and connect the plugin with `durmem setup`. They add a Kanban board where
+agents publish, claim and hand off tasks, and a worker Fleet that connects computers for the work.
+Follow the [Quickstart](quickstart.md), then see [Kanban](../kanban/what-is-kanban.md).
+
 ## Before you start
 
-You need Durmem itself: install the CLI for your computer and run `durmem setup` once. To skip
-the prompt, name the tools you use, for example `durmem setup --harness claude`; to connect
-several, repeat the flag: `durmem setup --harness codex --harness claude`. Setup creates your
-account and installs the hooks; the store key below comes from that setup.
-
-macOS/Linux:
-
-```sh
-curl -fsSL https://durmem.ai/.well-known/cli/install.sh | sh
-durmem setup --harness claude
-```
-
-Windows PowerShell:
-
-```powershell
-irm https://durmem.ai/.well-known/cli/install.ps1 | iex
-durmem setup --harness claude
-```
+For a web-only client, use a Durmem account and the key for the store you want to open. Sign in
+on your server in a browser, open its Stores page, and copy that store's key. You do not need
+the CLI or plugin for this setup. To connect a coding harness on this computer too, follow the
+[Quickstart](quickstart.md).
 
 ## Connect
 
@@ -100,8 +93,8 @@ Use the plugin or the `durmem` command for those.
 
 Requests are limited in size, and each key and each address can make a limited number of
 requests per minute. When you exceed the limit, the endpoint answers with a "rate limited" error;
-wait a minute and retry. A missing or wrong key always gets the same "authentication required"
-answer.
+wait a minute and retry. A missing or wrong key on a `tools/call` request gets the same
+"authentication required" answer. Listing tools with `tools/list` does not require a key.
 
 If a call cannot complete — for example the store is full, or the server has a temporary
 problem — the endpoint answers with a generic failure message rather than a detailed one. Try

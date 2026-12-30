@@ -13,11 +13,11 @@ durmem <command> --help
 durmem --version
 ```
 
-Put `--version` immediately after `durmem`, before any other options. The version prints as three
-numbers (major.minor.patch) and matches the Durmem plugin version. The top-level help lists
-built-in commands and the available agent tools.
-
-`durmem --version` reports the installed release as `X.Y.Z`, matching the plugin version.
+Put `--version` immediately after `durmem`, before any other options. A release build prints
+the version stamp embedded in that CLI build. Without a release stamp, the command reports that
+the version is unknown and that the build carries no release stamp. It does not check the stamp
+against the installed plugin version. The top-level help lists built-in commands and the
+available agent tools.
 
 ## Sign in and set up
 
@@ -57,7 +57,7 @@ durmem setup --harness codex --json
   See [Connect Meta's Muse to Durmem](../guide/connect-muse.md) or
   [Connect OpenAI's Dot to Durmem](../guide/connect-dot.md).
   See also [Connect Hermes to Durmem](../guide/connect-hermes.md).
-- `--base URL` selects the HTTPS server. Setup uses the supplied URL first, then the single recorded `web_origin`, `LOOM_WEB_BASE`, and `https://durmem.ai`.
+- `--base URL` selects the HTTPS server. Setup uses the supplied URL first, then the recorded `web_origin` when all configured stores share one, `LOOM_WEB_BASE`, and `https://durmem.ai`.
 - `--ca-file PEM` trusts a self-signed certificate for that server and records its path.
 - `--json` writes one JSON result to stdout; setup still prompts, with prompts and progress on stderr.
 
@@ -73,16 +73,25 @@ durmem login --base https://durmem.ai --json
 ```
 
 Login accepts `--email ADDR`, `--base URL`, `--ca-file PEM`, and `--json`. `--email` explicitly
-chooses the account to sign in as, including when other stores are already configured. Its base
-selection is `--base`, then `LOOM_WEB_BASE`, then `https://durmem.ai`.
+chooses the account to sign in as, including when other stores are already configured. It selects
+the server in the same order as setup.
 
 ## Store and installation commands
 
 - `durmem list_stores` lists stores configured on this computer; it does not report a coding agent's session-only default.
-- `durmem logout --store NAME` removes one store connection from this computer. The server key stays valid elsewhere until separately replaced. To log out of the saved default while other stores remain, choose another saved default first.
-- `durmem revoke --params '{"section":"NAME"}'` starts owner-verified replacement of that store's key. It returns a confirmation link; the key changes only after the owner confirms. After replacement, reconnect every computer using the old key. The store's data is unchanged.
-- `durmem update` installs the latest release from the CLI's original installation server, or says that you are already up to date, or that your installed version is newer than the published one, and changes nothing; after an update, run `durmem setup` to refresh your harness integrations.
-- `durmem drop_store SECTION --confirm SECTION` destroys that server-side store and removes its local section. This is irreversible; `--confirm` must exactly repeat the section name. Optional `--json` prints one result; `--base URL` must match the section's recorded server origin.
+- `durmem logout --store NAME` removes one store connection from this computer. The server key stays valid elsewhere until separately replaced. If it is the saved default and other stores remain, log out of the other stores first, or use `--email`.
+- `durmem logout --email ADDR` lists locally configured sections whose recorded `account_email` equals ADDR and asks for confirmation. Without a terminal, run it once without `--yes`: it prints the list and removes nothing (confirmation is required), so you can check the list and then run it again with `--yes`. Sections created without `--email`, or before `account_email` was recorded, require `--store`. This removes local connections only; use `durmem revoke` to replace a server key.
+- `durmem revoke --store NAME` starts owner-verified replacement of that store's key. It returns a confirmation link; the key changes only after the owner confirms. After replacement, reconnect every computer using the old key. The store's data is unchanged.
+- `durmem update` installs the latest release from the CLI's original installation server, or
+  says that you are already up to date. In a terminal where you are signed in to that server, it
+  then runs `durmem setup` to refresh your harness integrations, and exits with setup's status.
+  Otherwise it does not run setup: after an update, run `durmem setup` yourself. If your installed version is newer than
+  the published one, it says so and changes nothing. If the server cannot be reached, it exits with status `1` and
+  reports the installer error type. If the server's certificate is not trusted, install it in
+  the operating system trust store. An update also uses the file recorded by `durmem setup --ca-file`. If the saved
+  installation origin is missing or invalid, rerun the install command from the server you
+  originally used.
+- `durmem drop_store SECTION --confirm SECTION` destroys that server-side store and removes its local section. It signs in with that store's own key; another store's key is refused. This is irreversible; `--confirm` must exactly repeat the section name. Optional `--json` prints one result; `--base URL` must match the section's recorded server origin.
 - `durmem uninstall` removes Durmem and stops this computer's workers, while keeping `stores.toml` and hosted data. Use `--dry-run` to preview verified local removals.
 - Kanban operators: `durmem fleet` and `durmem residual` run Fleet; your coding agent runs them for you through the `loom-kanban-fleet` skill. See the [Kanban manual](../kanban/what-is-kanban.md).
 
@@ -91,23 +100,20 @@ Durmem no longer installs the five repository-specific documentation helpers:
 `documentation-verify`, and `loom-doc`. They remain available to Durmem source
 maintainers.
 
-In Windows PowerShell 5.1, pass JSON in a file because inline JSON loses its double quotes when passed to a native command. For `logout` or `revoke`, replace `NAME` with the section name and create `params.json` as UTF-8 without a byte-order mark:
+`drop_store` exits with `0` on success, `2` on error, or `3` if the server closes the
+connection before answering (the outcome is unknown) or reports that the store was not dropped.
+For the unknown outcome, check the server before retrying; for a definite refusal, read the
+status and detail in the error. `setup` and `login` exit with `0` on success, `1` if
+cancelled, `2` on error, and `3` for a partial result.
 
-**Run in your terminal:**
+If a setup prompt runs out of input, setup exits with `2`. Answer the prompts in a terminal or
+pipe the requested responses on standard input.
 
-```powershell
-[System.IO.File]::WriteAllText((Join-Path $PWD 'params.json'), '{"section":"NAME"}', [System.Text.UTF8Encoding]::new($false))
-```
-
-Then run `durmem logout --params-file ./params.json` to remove that connection, or `durmem revoke --params-file ./params.json` to request its key replacement.
-
-`drop_store` exits with `0` on success, `2` on error, or `3` when the outcome is unknown; check the server before retrying an unknown outcome. `setup` and `login` exit with `0` on success, `1` if cancelled, `2` on error, and `3` for a partial result.
-
-An agent-tool command exits with `0` when the call completes and `2` when it cannot run, for example because of a wrong parameter or a connection that does not answer within 30 seconds. It exits with `3` when it runs but returns an unsuccessful result, a declaration is rejected before anything is declared, or any item in a batch fails. The exception is an unknown store passed to `durmem logout --store NAME`, which exits with `1`. Pressing Ctrl-C exits with `130`. A batch still prints its full JSON result, so read it to see which items succeeded.
+An agent-tool command exits with `0` when the call completes and `2` when it cannot run, for example because of a wrong parameter or a connection that does not answer within 30 seconds. It exits with `3` when it runs but returns an unsuccessful result, a declaration is rejected before anything is declared, or an item in the result from `loom_add_edges` or `loom_save_many` fails. These two batch commands still print their full JSON result, so read it to see which items succeeded. The exception is an unknown store passed to `durmem logout --store NAME`, which exits with `1`. Pressing Ctrl-C exits with `130`.
 
 ## Agent-tool store routing
 
-For agent tools, `--store NAME` supplies a parameter only when that tool exposes a `store` parameter. A tool with a `namespace` parameter selects the store through that namespace; omit `--store` and pass `namespace` in `--params` or `--params-file`. Tools without a `store` or `namespace` parameter do not accept `--store`; use their documented parameters instead.
+For agent tools, `--store NAME` fills the `store` parameter or, for a tool without one, the `section` or `name` parameter that names the store. A tool with a `namespace` parameter selects the store through that namespace; omit `--store` and pass `namespace` in `--params` or `--params-file`. Other tools do not accept `--store`; use their documented parameters instead.
 
 ## Fleet config publication
 
@@ -154,4 +160,25 @@ up to 30 minutes and removes it after a complete download. An interrupted downlo
 copy until it expires. After expiry or removal, request a new backup; the one-request-per-hour
 limit still applies.
 
-Backups are owner-only, limited to 2 GB and one request per store per hour. The snapshot is crash-consistent per file; the database and rules are captured separately. `backup` exits with `0` on success and `2` on error.
+Backups are owner-only, limited to 2 GB and one request per store per hour. The database and rules are captured together under the same locks. `backup` exits with `0` on success and `2` on error.
+
+## Restore a store
+
+Replace a store you own with a backup of that same store. Facts saved after the backup will be
+lost; agents cannot use the store for a short time. See [Restore a store from a backup](../guide/manage-stores.md#restore-a-store-from-a-backup) before continuing.
+
+**Run in your terminal:**
+
+```sh
+durmem restore STORE --from FILE [--confirm HANDLE] [--override-rules]
+durmem restore STORE --status ID
+```
+
+`--from FILE` selects the backup. The command asks you to type the store handle to confirm;
+for a non-interactive terminal, supply it with `--confirm HANDLE`. Use `--status ID` to look up
+an unknown result using the request ID printed by the command. If the store's types or
+rules have changed since the backup, the command asks before it replaces them with the old ones;
+`--override-rules` agrees to that in advance. A store with a Kanban board cannot be restored.
+
+Exit codes: `0` restored; `2` refused; `3` restore failed and the previous data was put back;
+`4` result unknown. For `4`, follow the printed advice before starting again.

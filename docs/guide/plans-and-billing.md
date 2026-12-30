@@ -23,12 +23,31 @@ Your organization's first Pro or Pro Plus plan starts with a 30-day free trial. 
 checkout, and you are not charged until the trial ends. The 30 days count from checkout. Your paid plan,
 with its larger storage, starts when you click Switch now on your billing page, so switch soon to use all
 of the trial; every day you wait before switching is a day of the trial you do not use. Once you have
-switched, your account page says that your free trial lasts until its end date. Cancel from the billing
-portal before the trial ends and you are never charged. If the trial ends without a card on file,
+switched, your account page says that your free trial lasts until its end date. Cancel from your billing
+page before the trial ends and you are never charged. If the trial ends without a card on file,
 the plan ends, after up to three more days of access.
 
-Each organization gets one free trial. If your organization has had a paid plan before, checkout says
-"You have already used your free trial; you will be charged today."
+Each organization gets one free trial. If your organization has had a paid plan before, the plan card says
+"Your free trial was already used, so your first month is charged today."
+
+## The upgrade, step by step
+
+The billing page shows one step at a time, so there is only ever one thing to do.
+
+1. **Choose your plan.** Pick Pro or Pro Plus and select Start free trial. You enter your card on
+   Stripe's secure page. You are not charged today.
+2. **Finishing your order.** When you come back from Stripe, the page checks your order and updates on
+   its own. The plan choices are hidden while it waits, so you cannot buy a second time by mistake.
+   If it takes longer, the page offers a link to open an issue on GitHub. After ten minutes it stops
+   checking; reload the page or use the link if you still need help.
+3. **One last step.** Once your purchase is confirmed, the page asks you to move your stores to your new
+   storage. Tick the box and select Switch now when you are ready, or select Not now and come back later.
+   Your 30 days run from checkout.
+4. **Moving your stores.** The move takes about a minute. Your stores pause, then come back on their own,
+   and you can keep the page open.
+5. **Your plan.** The page then shows your plan, the date your free trial ends (or when the plan renews),
+   the monthly amount of your next charge (with "plus tax" where tax applies), your storage and store
+   limits.
 
 ## Starting a checkout
 
@@ -38,16 +57,16 @@ another in N minutes." After that time you can start a new one.
 
 ## Cancel
 
-Cancel from the billing portal that your account's billing page links to. A cancellation takes
-effect at the end of the month you have already paid for: the plan stays active until then, and
-your account page shows "scheduled to cancel" with the date. After that date the account returns
-to the Free plan.
+Select Cancel plan on your billing page and confirm. A cancellation takes effect at the
+end of the month you have already paid for, or at the end of your free trial: the plan stays active until then, and
+the page tells you "Your plan ends on" that date. Your billing page then shows "scheduled to cancel"
+with the date. After that date the account returns to the Free plan. You can also cancel in the billing
+portal (Manage card and invoices).
 
 ## Refunds
 
-If you cancel within 30 days of your first payment, we refund that payment in full. Later payments
-are not refunded. To avoid a charge, cancel before your trial ends. After that you can cancel at
-any time to stop the next payment.
+Payments are not refunded, except where the law requires it. To avoid a charge, cancel before your
+trial ends. After that you can cancel at any time to stop the next payment.
 
 ## If a plan ends or a payment fails
 
@@ -61,5 +80,6 @@ retried. If it still has not gone through, the plan ends as described above.
 
 ## Get help
 
-Paid plans include a support page at durmem.ai/support. Sign in and send your question there. For
-problems with the product, open an issue at github.com/durmem/durmem/issues.
+For paid-account questions, sign in and use the support page at durmem.ai/support. For product
+problems, open an issue at github.com/durmem/durmem/issues. You need a GitHub account to open an
+issue.

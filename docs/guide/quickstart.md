@@ -12,12 +12,9 @@ You need a coding harness—Claude Code, Codex or OpenCode—installed to follow
 these guides, terminal commands appear in code blocks under **Run in your terminal**. Requests to the agent
 running in your harness appear as quoted prompts under **Tell your coding agent**.
 
-Durmem needs outbound HTTPS for sign-in. For store access, it first tries the server's data port
-(7443 on durmem.ai), directly or through your environment's HTTPS proxy. If that port is blocked,
-it can use a secure WebSocket connection on the server's HTTPS origin when the server supports it.
-A private server may use a different data port. See
-[proxy-only networks](../reference/troubleshooting.md#sign-in-works-but-durmem-cannot-reach-your-stores-sandboxed-or-proxy-only-networks)
-if sign-in works but store calls fail.
+Durmem needs a network connection to sign in and reach your stores. If sign-in works but store calls
+fail, see
+[proxy-only networks](../reference/troubleshooting.md#sign-in-works-but-durmem-cannot-reach-your-stores-sandboxed-or-proxy-only-networks).
 
 **Codex users only** (Claude Code and OpenCode readers: skip this check). Durmem sets Codex up through
 the `codex` command, so confirm you have it before you install Durmem.
@@ -85,10 +82,9 @@ Then open a new terminal and run the check again.
 > profile; if it could not update the profile, it prints the line to add yourself. Open a new
 > terminal, or run `. "$HOME/.loom/env"` in this one. If you already had uv on PATH, whether you
 > need to act depends on `~/.local/bin`: if it is already on your PATH, the installer prints
-> nothing and `durmem` works as soon as it is installed; if it is not, the installer prints two
-> commands: run both in your terminal (the first adds the PATH line to your profile, the second
-> sets it for this shell). On Windows the installer updates PATH for you; open a new terminal
-> window to use it. Then check the installation:
+> nothing and `durmem` works as soon as it is installed; if it is not, the installer writes
+> `~/.loom/env` in the same way, so follow the same step. On Windows the installer updates PATH
+> for you; open a new terminal window to use it. Then check the installation:
 >
 > **Run in your terminal:**
 >
@@ -105,6 +101,10 @@ Then open a new terminal and run the check again.
 > ```powershell
 > & "$HOME\.loom\bin\durmem.cmd" --version
 > ```
+
+> PowerShell only: `durmem.cmd` lets `cmd.exe` read your arguments, so an unquoted `&` runs the
+> rest as a second command, `^` is lost and `%NAME%` is expanded. Type `durmem` once it is on your
+> PATH. Until then, write an argument without spaces that holds `&` or `^` with both quotes: `'"x&y"'`.
 
 ## 2. Connect your coding harness
 
@@ -152,13 +152,12 @@ Then open a new terminal and run the check again.
 > prompt and add the account's stores under account-specific names while preserving existing
 > connections.
 >
-> While your stores are still being created, setup prints `Setting up your Durmem stores (this usually
-> takes about 30 seconds)...` and waits. An account that already has its stores continues without
-> that wait.
+> While your stores are still being created, setup shows a progress message and waits. An account that
+> already has its stores continues without that wait.
 >
-> After sign-in and store setup succeed, setup downloads the search model (about 70 MB) to your
-> local cache, preparing your first save or search. If setup warns that it could not download the
-> model, the first save or search downloads it instead and can take about a minute.
+> After sign-in and store setup succeed, setup downloads the search model to your local cache,
+> preparing your first save or search. If setup warns that it could not download the model, the
+> first save or search downloads it instead.
 >
 > When setup finishes, restart your harness as setup instructs. On Windows, fully quit the
 > Codex or ChatGPT desktop app from its system tray menu before reopening it; closing the
@@ -171,33 +170,9 @@ Then open a new terminal and run the check again.
 > `--harness`, for example `durmem setup --base https://durmem.ai --harness claude`. For Hermes,
 > Muse or Dot, follow their own pages under [Other harnesses](#other-harnesses).
 
-### Save and recall one memory from the terminal
-
-You can check that Durmem is working before you open a harness. Save one memory in the practice
-store, then find it again.
-
-**Run in your terminal:**
-
-```sh
-durmem --store demo loom_save --params '{"entity":"Finding(\"first success\")","content":"My first Durmem memory"}'
-```
-
-The command prints a `fact_id`. Now search the practice store for the text you saved:
-
-**Run in your terminal:**
-
-```sh
-durmem loom_query --params '{"namespace":"demo_root","rule_name":"text_search","args":["first Durmem memory",[],"or"]}'
-```
-
-The result includes the memory you just saved with `"current_status":"current"`.
-
 ### Verify the harness connection
 
-The Loom engine powers Durmem's memory storage and recall.
-The plugin is `loom@durmem`; the MCP connection is `durmem`. MCP (Model Context Protocol) lets
-your agent call Durmem tools to save and retrieve memories. After restarting your harness, check
-that the connection is listed:
+After restarting your harness, check that the connection named `durmem` is listed:
 
 - **Claude Code:** start a new session. In Claude Code (not a terminal), enter `/hooks`. Durmem's hooks are listed with source
   `Plugin`. In your terminal, run `claude mcp list` and find the line that starts with
@@ -228,7 +203,7 @@ that the connection is listed:
 - **OpenCode:** restart OpenCode. The first time OpenCode starts with the plugin installed, it
   downloads `@opencode-ai/plugin`, OpenCode's plugin support package, from registry.npmjs.org.
   This package lets OpenCode load plugins, including the Durmem integration. On a computer that cannot reach the registry,
-  start-up waits about 70 seconds each time until it can. In your terminal, run `opencode mcp list` and
+  start-up waits on every launch until it can. In your terminal, run `opencode mcp list` and
   check that `durmem` is listed. The plugin starts its installed launcher directly.
 
 
@@ -257,6 +232,9 @@ claude
 
 For Codex (now part of ChatGPT), run `codex`. For OpenCode, run `opencode`.
 Continue this guide in your harness's chat.
+
+The first time you open a project, your agent asks which workspace it belongs to. A workspace
+groups related projects; choose `myworkspace` if you are not sure.
 
 ## 4. Save to a Durmem store
 
@@ -437,7 +415,9 @@ loom update
 Then use `durmem` in your terminal, scripts and scheduled commands. The installer removes
 recognized old `loom` launchers and leaves no `loom` alias. If `loom update` is missing or fails,
 rerun the installer from the server you originally used, following [Install Durmem](#1-install-durmem).
-Follow its PATH instructions and printed setup command, then restart your coding harnesses.
+Follow its PATH instructions and printed setup command. Run `durmem --version` to confirm the
+command is available, restart each coding harness, and open a new session. Ask the agent to call
+`loom_list_stores`; a returned store list confirms that the harness can reach Durmem.
 Keep existing `~/.loom` paths, `stores.toml`, `loom_*` tools and `loom-*` skills under their current names.
 
 If you already have `durmem`, update it with:
@@ -448,9 +428,14 @@ If you already have `durmem`, update it with:
 durmem update
 ```
 
-If you already have the latest release, `durmem update` says so and changes nothing. Otherwise, it
-installs the latest release and prints one final `Next:` line with the setup command for your server.
-Copy only the command between `Next: run ` and ` to refresh your coding harnesses.`; those phrases
+This installs the latest release, then runs setup to refresh the Durmem plugin in your coding harnesses.
+Setup runs when you are signed in to that server.
+Press Enter to refresh all of them, then restart them. If you already have the latest release,
+`durmem update` says so and still runs setup, because the plugin can be older than the command.
+
+Releases before 0.807.81, updates run outside a terminal, and computers with no sign-in to that
+server do not run setup. After installing a
+release, they print one final `Next:` line with the setup command for your server. Copy only the command between `Next: run ` and ` to refresh your coding harnesses.`; those phrases
 are not part of the command. Keep any quotes around the server address.
 
 > **Hosted:** The setup command for durmem.ai is:
@@ -491,4 +476,5 @@ themselves up, follow [Connect Meta's Muse to Durmem](connect-muse.md) or
 [Connect OpenAI's Dot to Durmem](connect-dot.md). For a client that can only connect to a web
 address, see [Connect an MCP client over the web](hosted-mcp-endpoint.md).
 
-Questions or problems? [Open an issue on GitHub](https://github.com/durmem/durmem/issues).
+Questions or product problems? [Open an issue on GitHub](https://github.com/durmem/durmem/issues).
+You need a GitHub account to open an issue.
