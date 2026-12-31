@@ -218,6 +218,19 @@ and it fetches the latest release again. Once setup has written
 `/etc/loom/install.json`, a re-run resumes setup from it and ignores options after `--`. If setup
 stopped before that file existed, give the setup options again.
 
+A newer release may have come out since an install that stopped before it downloaded the server
+binary. The re-run then stops with `fetch-mirror-asset: private download failed (auth)`, because
+your order token now gives access to the newer release. Move the unfinished configuration aside:
+
+```bash
+sudo mv -n /etc/loom/install.json /etc/loom/install.json.before-retry
+```
+
+Then run the same installer command again and answer setup's questions again, with the same server
+name as before. It installs the newest release and keeps the certificate and licence already on the
+server. If you move the file aside a second time, use a new backup name: `mv -n` does not replace an
+existing file.
+
 On a server where the installer already finished it prints, and exits without changing anything:
 
 ```text
@@ -229,8 +242,8 @@ Review the plan, then run the --apply command it prints. This installer never up
 
 It prints the same plan command when it finds Durmem files that it did not create
 (`/etc/loom/install.json` or `/usr/local/sbin/durmem-admin`), and leaves them untouched. A server whose
-`durmem-admin` is older than this asks once for `--release-tag` and `--release-commit`; get both from
-your Durmem contact.
+`durmem-admin` is older than this asks once for `--release-tag` and `--release-commit`; ask for
+both as described under [Support](#support).
 
 ## 2. Back up the master key and share the certificate
 
@@ -448,5 +461,7 @@ The command succeeds when the server serves the plugins. If you have not added t
 
 ## Support
 
-For access, contact your server administrator. For private product support, contact your Durmem
-representative. Send security reports to info@durmem.ai.
+For problems and questions, open an issue at github.com/durmem/durmem/issues. Issues are public, so
+leave out passwords, tokens and company data. Send security reports and private questions about your
+order or payment to info@durmem.ai. If you need access to your company's own server, ask the person
+who runs it.

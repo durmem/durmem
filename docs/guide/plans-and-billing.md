@@ -80,6 +80,7 @@ retried. If it still has not gone through, the plan ends as described above.
 
 ## Get help
 
-For paid-account questions, sign in and use the support page at durmem.ai/support. For product
-problems, open an issue at github.com/durmem/durmem/issues. You need a GitHub account to open an
-issue.
+On every plan, and for a Durmem server you installed yourself, open an issue at
+github.com/durmem/durmem/issues. You need a GitHub account to open one. Issues are public, so leave
+out passwords, keys and private data. For security reports and private questions about a payment,
+email info@durmem.ai.

@@ -539,7 +539,8 @@ sudo durmem-admin server upgrade --config /etc/loom/install.json
 The preview shows the installed and the new version and changes nothing. Review it, then run the
 command it prints last, which names that version and ends with `--apply`. If the newest version is
 already installed, the command says so. A server whose `durmem-admin` is older than this asks once for
-`--release-tag` and `--release-commit`; get both from your Durmem contact. Run one host-pull upgrade at a time.
+`--release-tag` and `--release-commit`; ask for both as described under
+[Support](install-server.md#support). Run one host-pull upgrade at a time.
 A successful upgrade also records the new release in the `release` block of `/etc/loom/install.json`.
 The installed server uses the private download token saved during setup. An applied upgrade also tries
 to refresh an order licence; if refresh fails, it prints a message and continues with the installed licence.
@@ -550,7 +551,8 @@ the account you run it from; without one it stops with a warning and changes not
 
 If applying the upgrade stops with `incoming release reuses binary EARLIER_TAG+g..., which is not
 installed`, check the installed admin with `sudo durmem-admin --version`. If its version predates the
-release that added automatic downloads of missing reused binaries, contact your Durmem representative.
+release that added automatic downloads of missing reused binaries, ask for help
+as described under [Support](install-server.md#support).
 
 A current admin can also print this message when the configured path for the reused binary exists
 but fails validation—for example, when its version directory or `bin` is a symlink, or
