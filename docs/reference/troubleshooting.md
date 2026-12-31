@@ -78,7 +78,7 @@ Check the current result again from a fresh session in the same store and projec
 **Cause:** A store can remain locked if the server could not reopen its encrypted storage after
 maintenance.
 
-**Fix:** Contact your server administrator or support if the server cannot reopen the storage. If the
+**Fix:** Contact your server administrator if the server cannot reopen the storage. If the
 store is explicitly still locked, you can try `durmem unlock_store --store NAME`
 with its exact name. The command uses that store's own key, so the store must be connected on this
 computer. If it remains unavailable, contact your administrator; hosted users can
@@ -194,7 +194,7 @@ harness or open a new session so it loads the updated configuration.
 Rerun the installer from the server you originally used. On macOS and Linux it deletes an
 unusable `~/.loom/venv` and creates it again, and deletes nothing else under `~/.loom`. On
 Windows, setup preserves the existing environment instead of clearing it while it may be in
-use. If setup still cannot repair the runtime, contact support.
+use. If setup still cannot repair the runtime, [open an issue on GitHub](https://github.com/durmem/durmem/issues).
 
 ## Windows command or setup issues
 

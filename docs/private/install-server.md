@@ -219,8 +219,9 @@ and it fetches the latest release again. Once setup has written
 stopped before that file existed, give the setup options again.
 
 A newer release may have come out since an install that stopped before it downloaded the server
-binary. The re-run then stops with `fetch-mirror-asset: private download failed (auth)`, because
-your order token now gives access to the newer release. Move the unfinished configuration aside:
+binary. The re-run then stops with
+`durmem-admin server: cannot read private release metadata for vX.Y.Z from durmem.ai (auth)`,
+because your order token now gives access only to the newer release. Move the unfinished configuration aside:
 
 ```bash
 sudo mv -n /etc/loom/install.json /etc/loom/install.json.before-retry
