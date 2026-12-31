@@ -337,7 +337,10 @@ This profile allows unprivileged user namespaces for bwrap only and does not dis
 ## A store restore is refused
 
 - Older backup format: make a new backup with `durmem backup`.
-- Different store or a previous store with the same name: use a backup of the current store.
+- Different store or a previous store with the same name: for an ordinary restore, use a backup
+  of the current store. To copy a backup from another store in your organization, use `--into NEW_NAME`.
+- Target already has facts or types: choose a new store. If a restore into a new store was refused and
+  the store is still empty, retry with `durmem restore NEW_NAME --from FILE --into-empty`.
 - Damaged or unrecognized backup: use an intact backup made by this server.
 - Types or rules changed since the backup: add `--override-rules` to restore anyway and lose those
   changes. Back up the store first if you may need them.

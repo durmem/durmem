@@ -86,8 +86,8 @@ See [Store settings](docs/reference/stores-toml.md) for the file format, or
 
 ## Private installations
 
-To run Durmem on your own server, contact [info@durmem.ai](mailto:info@durmem.ai) to request a
-private-server download token and installation instructions.
+To run Durmem on your own server, order a self-managed licence online; see [plans and pricing](https://durmem.ai/#pricing)
+and [Install a private server](docs/private/install-server.md).
 If your team already has a private server, open `/docs/connect-client` on that server for the
 connection guide. Ask your team for its server address. Then return to the
 [Quickstart](docs/guide/quickstart.md#verify-the-harness-connection) to check your harness.

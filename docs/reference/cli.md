@@ -171,6 +171,8 @@ lost; agents cannot use the store for a short time. See [Restore a store from a 
 
 ```sh
 durmem restore STORE --from FILE [--confirm HANDLE] [--override-rules]
+durmem restore STORE --from FILE --into NEW_NAME
+durmem restore NEW_NAME --from FILE --into-empty
 durmem restore STORE --status ID
 ```
 
@@ -179,6 +181,10 @@ for a non-interactive terminal, supply it with `--confirm HANDLE`. Use `--status
 an unknown result using the request ID printed by the command. If the store's types or
 rules have changed since the backup, the command asks before it replaces them with the old ones;
 `--override-rules` agrees to that in advance. A store with a Kanban board cannot be restored.
+
+`--into NEW_NAME` creates a store in the same organization and restores the backup into it.
+`--into-empty` restores into an empty store that already exists, for example to retry `--into`
+or to bring back a deleted store from a backup file.
 
 Exit codes: `0` restored; `2` refused; `3` restore failed and the previous data was put back;
 `4` result unknown. For `4`, follow the printed advice before starting again.

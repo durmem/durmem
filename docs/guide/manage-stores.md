@@ -298,6 +298,31 @@ If the command printed no ID, or the result cannot be confirmed, wait an hour an
 store: if facts saved after the backup are gone, it was restored. If they are still there, you can run
 the restore again with the same file. A restore that is still waiting is finished first.
 
+To keep the original store and work with a separate copy, restore its backup into a new store in the
+same organization. The copy uses a store slot and its own storage.
+It gets its own key, so run `durmem login` on each other computer that needs access.
+
+**Run in your terminal**
+
+```sh
+durmem restore STORE_NAME --from FILE --into NEW_NAME
+```
+
+Durmem prints a restore-only retry command as soon as it creates the store. If the result is
+unknown, check it with `durmem restore NEW_NAME --status ID` before retrying. If there is no
+request ID or the result cannot be confirmed, wait an hour and check the new store for facts
+from the backup.
+
+You can also bring back a deleted store from a backup file made before you deleted it. First
+[create an empty store](#create-a-store) in the same organization, with a name different from the
+deleted store's. Then restore the file into it; the types and rules in the file come back with it.
+
+**Run in your terminal:**
+
+```sh
+durmem restore NEW_NAME --from FILE --into-empty
+```
+
 See the [CLI reference](../reference/cli.md#restore-a-store) for options and exit codes.
 
 ## Delete a store
@@ -317,6 +342,9 @@ with that store's own key, so the store must be connected on this computer. If i
 
 The confirmation must exactly repeat the store name. If the command reports that the outcome is
 unknown, check the store on its server before retrying; it may already have been deleted.
+
+A deleted store can only come back from a backup file made before; see
+[Restore a store from a backup](#restore-a-store-from-a-backup).
 
 ## Sign out or request account deletion
 
